@@ -1,27 +1,27 @@
-# Контроллер теплицы для Apple Home
+# Greenhouse Controller for Apple Home
 
-Здесь вы найдете прошивку и схему контроллера теплицы, совместимого с Apple Home. Так же, здесь представлены Python скрипты для запуска логгера температуры и WEB-интерфейса контрля температуры, которые вы можете запустить на своем домашнем сервере. По любым вопросам добро пожаловать в мой [телеграм канале](t.me/drone_tales).  
+Here you will find the firmware and schematic of a greenhouse controller compatible with Apple Home. Also, here are Python scripts for running the temperature logger and the temperature control web interface, which you can run on your home server. For any questions, welcome to my [Telegram channel](t.me/drone_tales).
 
-**Используемые компоненты**
+**Components used**
 
-- LilyGO T-A7608E-H or T-A7608SA-H board - 1 шт.
-- Датчик температуры DS18B20 - 1-10 шт.
-- Транзистор 2N3906 - 1 шт.
-- Транзистор 2N3904 - 1 шт.
-- Резистор 100 Ohm - 1 шт.
-- Резистор 1K - 2 шт.
-- Резистор 4.7K - 1 шт.
-- Резистор 47K - 1 шт.
-- Конденсатор 3000mF x 6.3V - 1 шт.
+- LilyGO T-A7608E-H or T-A7608SA-H board - 1 pc.
+- DS18B20 temperature sensor - 1-10 pcs.
+- 2N3906 transistor - 1 pc.
+- 2N3904 transistor - 1 pc.
+- 100 Ohm resistor - 1 pc.
+- 1K resistor - 2 pcs.
+- 4.7K resistor - 1 pc.
+- 47K resistor - 1 pc.
+- 3000mF x 6.3V capacitor - 1 pc.
 
-**Используемые библиотеки Arduino**
+**Arduino libraries used**
 
 - esp32 by Espressif Systems (board) 3.3.8
 - esp32-ds18b20 2.0.3
 - TinyGsmClient 0.12.0
 - PubSubClient 2.8
- 
-**Настройки Arduino IDE**
+
+**Arduino IDE settings**
 
 - Board: ESP32 WROVER Kit (all versions)
 - CPU Frequency: 80MHz (WiFi/BT)
@@ -34,112 +34,112 @@
 - PSRAM: Enabled
 - Upload Speed: 921600
 
-## 1. Подготовка домашней сети
+## 1. Preparing the home network
 
-Я предположу, что вы уже имеете настроенный и работающий у вас в сети **HomeBridge**. Вам также понадобится MQTT брокер, запущенный на вашем домашнем сервере. Следуйте [этим](https://github.com/DroneTales/VideoDoorbell) инструкциям для установки и настройки Mosquitto MQTT брокера. Я так же предполагаю, что вы знакомы с настройками вашего домашнего модема или роутера и способны произвести его конфигурацию.  
+I assume you already have a configured and working **HomeBridge** on your network. You will also need an MQTT broker running on your home server. Follow [these](https://github.com/DroneTales/VideoDoorbell) instructions to install and configure the Mosquitto MQTT broker. I also assume you are familiar with the settings of your home modem or router and are able to configure it.
 
-### 1.1. Проверка вашего IP адреса
+### 1.1. Checking your IP address
 
-В первую очередь мы должны узнать тип вашего внешнего IP адреса. Бывает три типа внешних IP адресов: статический белый, динамический белый и серый IP адрес. Термин **белый** означает, что IP адрес, назначенный вашему модему или роутеру, это тот же самый IP адрес, который виден из Internet. Термин **серый** означает, что IP адрес, назначенный вашему модему или роутеру, отличается от того, который виден из Internet (потому, что ваше устройство находится за NAT провайдеры). Я уверен, что если у вас белый внешний IP адрес, то вы точно об этом знаете, потому, что для получение такого адреса необходим договор с провайдером и ежемесячная оплата этой услуги. В этом случае вы можете смело пропустить части о серых адресах.  
+First we must determine the type of your external IP address. There are three types of external IP addresses: static white, dynamic white, and grey IP address. The term **white** means that the IP address assigned to your modem or router is the same IP address that is visible from the Internet. The term **grey** means that the IP address assigned to your modem or router differs from the one visible from the Internet (because your device is behind your ISP's NAT). I am sure that if you have a white external IP address, you definitely know about it, because obtaining such an address requires an agreement with your provider and a monthly payment for this service. In this case, you can safely skip the parts about grey addresses.
 
-Теперь нам нужно проверить тип вашего внешнего IP адреса. Для этого зайдите в WEB интерфейс вашего модема или роутера (далее я буду называть это устройство роутером) и посмотрите, какой адрес был назначен ему вашим Internet провайдером. Обычно, эта информация может быть найдена на странице "Статус". Если вы подключились к вашему роутеру по SSH, то выполните следующие команды, что бы посмотреть назначенный IP адрес.  
+Now we need to check the type of your external IP address. To do this, go to the web interface of your modem or router (hereinafter I will call this device the router) and look at what address was assigned to it by your Internet provider. Usually, this information can be found on the "Status" page. If you connected to your router via SSH, run the following commands to view the assigned IP address.
 
 `cat /tmp/dhcp.leases`  
 `ip addr show or ifconfig`  
 `ip neigh`  
-`arp -an`  
+`arp -an`
 
-Точные команды зависят от прошивки вашего роутера. Но если вы работает с ним по SSH я могу смело предположить, что вы знаете как посмотреть IP адрес. Как только вы нашли назначенный IP адрес, откройте [эту](https://www.myip.com) страницу, что бы узнать, какой IP адрес видится извне.  
+The exact commands depend on your router firmware. But if you work with it via SSH, I can safely assume you know how to view the IP address. Once you have found the assigned IP address, open [this](https://www.myip.com) page to find out which IP address is seen from the outside.
 
-Если адреса совпадают (на странице вы видите тот же IP, что и на вашем роутере), то значит, что у вас белый внешний IP адрес, что очень хорошо. Если же IP адреса не совпадают, то у вас серый IP адрес и потребуются чуть больше работы для настройки внешнего подключения.  
+If the addresses match (on the page you see the same IP as on your router), then you have a white external IP address, which is very good. If the IP addresses do not match, then you have a grey IP address and a little more work will be required to set up external access.
 
-Теперь, если у вас белый внешний IP и вы не уверены, статический он или динамический, то выполните следующие шаги, что бы узнать точный тип вашего внешнего IP адреса:  
+Now, if you have a white external IP and you are not sure whether it is static or dynamic, perform the following steps to find out the exact type of your external IP address:
 
-- Запомните (или запишите) текущий IP адрес.
-- **Выключите** ваш роутер.
-- Подождите несколько минут.
-- **Включите** ваш роутер.
-- Проверьте назначенный IP адрес.
+- Remember (or write down) the current IP address.
+- **Turn off** your router.
+- Wait a few minutes.
+- **Turn on** your router.
+- Check the assigned IP address.
 
-Возможно, потребуется выключить и включить можем несколько раз, для того, что бы провайдер сменил назначенный IP адрес. Если IP адрес не меняется, то у вас статический внешний IP адрес. Если меняется - то динамический.  
+You may need to turn the modem off and on several times in order for the provider to change the assigned IP address. If the IP address does not change, then you have a static external IP address. If it changes, then it is dynamic.
 
-#### 1.1.1. Статический белый IP
+#### 1.1.1. Static white IP
 
-Если у вас статический белый внешний IP, то никаких специальных действий делать не нужно.  
+If you have a static white external IP, then no special actions are needed.
 
-#### 1.1.2. Динамический белый IP
+#### 1.1.2. Dynamic white IP
 
-В случае, если у вас динамический белый внешний IP, вам понадобится настроить службу DynDNS на вашем роутере. Следуйте инструкции к вашему роутеру и выбранного DynDNS сервера для настройки.  
+If you have a dynamic white external IP, you will need to configure a DynDNS service on your router. Follow the instructions for your router and the selected DynDNS server to configure it.
 
-#### 1.1.3. Серый IP
+#### 1.1.3. Grey IP
 
-Это худший вариант. Вам будет необходимо настроить **тунель** для того, что бы иметь возможность подключиться к вашей домашней сети из Internet. Так как мы будем в дальнейшем использовать **Cloudflare** в качестве DNS сервера, я рекомендую использоват **Cloudflare тунель**. Инструкции по настройки туннеля могут быть найдены [здесь](https://developers.cloudflare.com/tunnel/). Одно, прежде чем переходить к настройкам тунеля, прочитайте следующие части про доменное имя.  
+This is the worst option. You will need to configure a **tunnel** so that you can connect to your home network from the Internet. Since we will later use **Cloudflare** as the DNS server, I recommend using a **Cloudflare tunnel**. Instructions for setting up the tunnel can be found [here](https://developers.cloudflare.com/tunnel/). However, before proceeding to the tunnel settings, read the following parts about the domain name.
 
-### 1.2. Получение доменного имени
+### 1.2. Obtaining a domain name
 
-Если вы уже владеете каким-либо доменным именем, то вы можете пропустить эту часть. Однако, я рекомендую перенести ваш домен на Cloudflare потому, что мы будем использовать CloudFlare как DNS прокси для защиты вашей домашней сети от внешнего мира.  
+If you already own a domain name, you can skip this part. However, I recommend transferring your domain to Cloudflare because we will use CloudFlare as a DNS proxy to protect your home network from the outside world.
 
-Если вы не владеете доменным именем (для простоты - доменом) и у вас внешний белый статический или серый внешний IP адрес, то вам необходимо приобрести домен. Сервисов, которые предоставляют услуги регистрации доменных имен полно, но лично я использую два: Namecheap и Cloudflare. Для данного проекта будет лучше, если вы зарегистрируете доменное имя через Cloudflare, тогда вам не придется переносить его на Cloudflare позже.  
+If you do not own a domain name (for simplicity, a domain) and you have an external white static or grey external IP address, then you need to purchase a domain. There are plenty of services that provide domain name registration services, but personally I use two: Namecheap and Cloudflare. For this project it will be better if you register the domain name through Cloudflare, then you will not have to transfer it to Cloudflare later.
 
-Если же у вас динамический белый внешний IP адрес, то доменное имя будет предоставлено сервисом DynDNS. Однако лучше обратиться к правилам оказания услуг вашего DynDNS сервиса для уточнения деталей.  
+If you have a dynamic white external IP address, then the domain name will be provided by the DynDNS service. However, it is better to refer to the terms of service of your DynDNS service for details.
 
-Далее я буду предполагать, что вы приобрели или перенесли ваш домен на Cloudflare. Если вы используете DynDNS, то можете пропустить все, что касается Cloudflare далее.  
+Further I will assume that you have purchased or transferred your domain to Cloudflare. If you use DynDNS, you can skip everything related to Cloudflare below.
 
-### 1.3. Настройка записей DNS
+### 1.3. Configuring DNS records
 
-К сожалению, если у вас динамический внешний IP и вы используете сервис DynDNS, то в большинстве случаев вы не сможете создать субдомены: имя вяшего домена будет выглядить как mygreenhouse.dyndns.com или что-то аналогичное. В других случаях (статический белый или серый IP), вы сможете создать субдомены и мы сделаем это для разделения графика и защиты домашней сети.  
+Unfortunately, if you have a dynamic external IP and you use a DynDNS service, then in most cases you will not be able to create subdomains: your domain name will look like mygreenhouse.dyndns.com or something similar. In other cases (static white or grey IP), you will be able to create subdomains and we will do this to separate the chart and protect the home network.
 
-Сайчса мы содадим два субдомена: **chart** и **broker**. Первый будет использоваться для доступа к WEB интерфейсу графика температур, а второй - для доступа к MQTT брокеру. Откройте панель управления доменом на Cloudflare (или другом регистраторе доменов, который вы используете). Добавьте две **A** записи. Допустим, что имя вашего домена **greenhouse.home** и ваш внешний IP **20.22.24.26**. Тогда первая **A** запись будет выглядеть как:  
+Now we will create two subdomains: **chart** and **broker**. The first will be used to access the temperature chart web interface, and the second to access the MQTT broker. Open the domain control panel on Cloudflare (or another domain registrar you use). Add two **A** records. Suppose your domain name is **greenhouse.home** and your external IP is **20.22.24.26**. Then the first **A** record will look like:
 
-`A  chart.greenhouse.home  20.22.24.26`  
+`A  chart.greenhouse.home  20.22.24.26`
 
-Некоторые DNS сервера (точнее, их панели управления) используют обратную запись (что, в действительности, верно):  
+Some DNS servers (more precisely, their control panels) use reverse notation (which, in fact, is correct):
 
-`A  home.greenhouse.chart  20.22.24.26`  
+`A  home.greenhouse.chart  20.22.24.26`
 
-В любом случе, добавьте вторую **A** запись для поддомена **broker**:  
+In any case, add the second **A** record for the **broker** subdomain:
 
-`A  broker.greenhouse.home 20.22.24.26`  
+`A  broker.greenhouse.home 20.22.24.26`
 
-или  
+or
 
-`A  home.greenhouse.broker  20.22.24.26`  
+`A  home.greenhouse.broker  20.22.24.26`
 
-Если вы используете Cloudflare со статическим IP адресом, то сконфигурируйте первый субдомен (chart) как **Proxied**. Если у вас серый внешний IP, то следуйте инструкции по настройке тунеля Cloudflare. **Не забудьте открыть порты HTTP (80), HTTPS (443), и MQTT ports в настройках тунеля.** Вы можете использовать стандартный порт MQTT (1883), но будет лучше, если вы используете другой порт, например 23543.  
+If you use Cloudflare with a static IP address, configure the first subdomain (chart) as **Proxied**. If you have a grey external IP, follow the Cloudflare tunnel setup instructions. **Do not forget to open HTTP (80), HTTPS (443), and MQTT ports in the tunnel settings.** You can use the standard MQTT port (1883), but it would be better if you use a different port, for example 23543.
 
-### 1.4. Настройка пробросал портов
+### 1.4. Configuring port forwarding
 
-Если вы используете CloudFlare тунель, то пропустите эту часть. В противном случае вам необходимо настроить проброс портов (Port Forwarding) на вашем роутере для того, что бы контроллер теплицы мог отправлять данные вашему MQTT брокеру и что бы вы имели доступ к WEB интерфейсу. Для этого зайдите в настройки вашего роутера и найдите раздел, который называется "Port Forwarding" или "Port Mapping". Добавьте следующие три правила, как показано в таблице ниже:  
+If you are using a CloudFlare tunnel, skip this part. Otherwise, you need to configure port forwarding on your router so that the greenhouse controller can send data to your MQTT broker and so that you have access to the web interface. To do this, go to your router settings and find the section called "Port Forwarding" or "Port Mapping". Add the following three rules as shown in the table below:
 
-| Comment |  Local IP    | Start port | End port | Protocol | Remote IP    | Start  port |   End port  |  
+| Comment |  Local IP    | Start port | End port | Protocol | Remote IP    | Start  port |   End port  |
 |:-------:|:------------:|:----------:|:--------:|:--------:|:------------:|:-----------:|:-----------:|
-|  MQTT   | <homebridge> |   1883     |   1883   |   TCP    |              | <mqtt_port> | <mqtt_port> |  
-|  HTTP   | <homebridge> |    80      |    80    |   TCP    |              |      80     |      80     |  
-|  HTTPS  | <homebridge> |    443     |    443   |   TCP    |              |     443     |     443     |  
+|  MQTT   | <homebridge> |   1883     |   1883   |   TCP    |              | <mqtt_port> | <mqtt_port> |
+|  HTTP   | <homebridge> |    80      |    80    |   TCP    |              |      80     |      80     |
+|  HTTPS  | <homebridge> |    443     |    443   |   TCP    |              |     443     |     443     |
 
-Где *<homebridge>* - IP адрес вашего HomeBridge сервера (скажем, *192.168.0.112*), а *<mqtt_port>* - порт MQTT брокера, который вы решили "выставить" наружу. Это может быть как стандартный MQTT порт - 1883, так и любой другой, который вам нравится. Например: *23543*.  
+Where *<homebridge>* is the IP address of your HomeBridge server (say, *192.168.0.112*), and *<mqtt_port>* is the MQTT broker port that you decided to expose to the outside. It can be either the standard MQTT port, 1883, or any other one you like. For example: *23543*.
 
-**Повторю: настраивать проброс портов нужно только в том случае, если у вас белый статический либо белый динамический внешний IP адрес. Если у вас серый внешний IP адрес, то все настройки должны быть произведены в клиенте и сервере Cloudflare туннеля. Обратитесь к инструкции по настройке туннеля Cloudflare за подробностями.**  
+**I repeat: port forwarding only needs to be configured if you have a white static or white dynamic external IP address. If you have a grey external IP address, then all settings must be made in the Cloudflare tunnel client and server. Refer to the Cloudflare tunnel setup instructions for details.**
 
-### 1.5. Проверка
+### 1.5. Verification
 
-Пришло время проверить ваши настройки и возможность доступа к вашему серверу из вне. Эта проверка не гарантирует, что ваш *HomeBridge* сервер доступен, она лишь проверяет ваш *роуетр*. Это позволит убедиться, что DNS настроены корректно. И так, откройте терминал (или командную строку на Windows) и выполните следующую команду:  
+It is time to check your settings and the ability to access your server from outside. This check does not guarantee that your *HomeBridge* server is accessible; it only checks your *router*. This will help make sure that DNS is configured correctly. So, open a terminal (or command prompt on Windows) and run the following command:
 
-`ping <your_domain_name>`  
+`ping <your_domain_name>`
 
-где *<your_domain_name>* - имя вашего субдомена, например:  
+where *<your_domain_name>* is the name of your subdomain, for example:
 
 `ping chart.greenhouse.home`  
-`ping broker.greenhouse.home`  
+`ping broker.greenhouse.home`
 
-Вы должны увидеть что-то вроде этого:  
+You should see something like this:
 
 ```
 64 bytes from 20.22.24.26: icmp_seq=0 ttl=64 time=3.963 ms
 64 bytes from 20.22.24.26: icmp_seq=1 ttl=64 time=4.059 ms
 ```
 
-(Конечно, вместо 20.22.24.26, вы должны увидеть ваш IP адрес.). Если же вы видите что-то вроде:  
+(Of course, instead of 20.22.24.26, you should see your IP address.). If instead you see something like:
 
 ```
 Request timeout for icmp_seq 0
@@ -147,41 +147,41 @@ Request timeout for icmp_seq 1
 Request timeout for icmp_seq 2
 ```
 
-значит что-то не так с настройками вашего DNS сервера или IP (может он **серый** или **за NAT**?).  
+then something is wrong with your DNS server or IP settings (maybe it is **grey** or **behind NAT**?).
 
-## 2. Определение адресов датчиков температуры
+## 2. Determining temperature sensor addresses
 
-Теперь нам необходимо узнать адреса датчиков температуры, что бы мы могли их идетнифицировать в HomeBridge. Это не является необходимым, если у вас только один датчик, но если их несколько, то это очень важный шаг. Например у меня 4 датчика: 3 внутри теплицы и 1 снаружи. Два из тех, что внутри, расположены около дверей. И один - по центру теплицы. Для того, что бы знать, какой из них где, мне необходимо знать адрес каждого. Затем я помечу их цветными метками (например, термоусадкой). Прошивка поддерживает **вплоть дл 10** датчиков температуры.  
+Now we need to find out the addresses of the temperature sensors so that we can identify them in HomeBridge. This is not necessary if you have only one sensor, but if you have several, then this is a very important step. For example, I have 4 sensors: 3 inside the greenhouse and 1 outside. Two of the inside ones are located near the doors. And one is in the center of the greenhouse. In order to know which one is where, I need to know the address of each. Then I mark them with colored labels (for example, heat shrink tubing). The firmware supports **up to 10** temperature sensors.
 
-### 2.1. Сборка устройства
+### 2.1. Assembling the device
 
-Прежде чем продожить мы должны собрать устройство. Используйте схему и вид платы из папки *wiring*. После сборки подлючите GSM антенну и не отключайте ее. Включение устройства без подключенной GSM антенны может вывести GSM модем из строя.  
+Before continuing, we must assemble the device. Use the schematic and board view from the *wiring* folder. After assembly, connect the GSM antenna and do not disconnect it. Turning on the device without a connected GSM antenna may damage the GSM modem.
 
-При желании вы можете использовать любую плату на основе ESP32 для того, что бы определить адреса датчиков температуры, но я предположу, что вы будете использовать плату контроллера.  
+If desired, you can use any ESP32-based board to determine the addresses of the temperature sensors, but I will assume that you will use the controller board.
 
-### 2.2. Использование скетча FindSensors
+### 2.2. Using the FindSensors sketch
 
-Теперь откройте скетч **FindSensors** в Arduino IDE и прошейте вашу плату. После этого подключите первый сенсор и подключите плату. Откройте Serial Monitor в Arduino IDE. Если все собрано верно, то вы увидите адрес подключенного сенсора. Запишите этот адрес и пометьте сенсор каким-либо способом.  
+Now open the **FindSensors** sketch in Arduino IDE and flash your board. After that, connect the first sensor and connect the board. Open Serial Monitor in Arduino IDE. If everything is assembled correctly, you will see the address of the connected sensor. Write down this address and mark the sensor in some way.
 
-Как это делал я: когда адрес сенсора найдет, я записывал его и помечал сенсор цветной термоусадкой. В итоге я получил таблицу вроде такой:  
+This is how I did it: when the sensor address was found, I wrote it down and marked the sensor with colored heat shrink tubing. As a result, I got a table like this:
 
-9666714504207294760 - Черный  
-18437195502557880616 - Белый  
-290801794589212200 - Красный  
-16791709353807948072 - Зеленый  
+9666714504207294760 - Black  
+18437195502557880616 - White  
+290801794589212200 - Red  
+16791709353807948072 - Green
 
-## 3. Настройка HomeBridge
+## 3. Configuring HomeBridge
 
-Мы выполнили все необходимые приготовления и все выглядит работающим как надо. Так же у нас теперь есть список датчиков температуры. Теперь нам надо подготовить HomeBridge для получения данных с контроллера теплицы. Для этого откройте WEB интерфейс вашего HomeBridge, переключитесь на страницу *Plugins*, найдите и установите плагин **Homebridge MQTTThing**. Не беспокойтесь, он полностью совместим с последними версиями HomeBridge.  
+We have completed all the necessary preparations and everything looks like it is working as it should. We also now have a list of temperature sensors. Now we need to prepare HomeBridge to receive data from the greenhouse controller. To do this, open the web interface of your HomeBridge, switch to the *Plugins* page, find and install the **Homebridge MQTTThing** plugin. Do not worry, it is fully compatible with the latest versions of HomeBridge.
 
-После установки плагина перейдите на страницу JSON Config. Найдите раздел *"accessories"* в файле конфигурации. Если такой секйии там нет, то добавьте ее в самый конец конфигурационного файла (не забудьте добавить запятую после предыдущей секции):  
+After installing the plugin, go to the JSON Config page. Find the *"accessories"* section in the configuration file. If there is no such section there, add it at the very end of the configuration file (do not forget to add a comma after the previous section):
 
 ```
 "accessories": [
 ]
-```  
+```
 
-Если такая секция уже есть, то добавьте следующую конигурацию сразу за последним аксессуаром в этой секции (не забудьте про запятую!). Если вы только что создали этот раздел, то добавьте конфигурации между фигурными скобками (Я предполагаю, что у вас 4 датчика. Измените конфигурацию под ваши нужды при необходимости).  
+If such a section already exists, then add the following configuration immediately after the last accessory in this section (do not forget the comma!). If you just created this section, then add the configurations between the curly braces (I assume you have 4 sensors. Modify the configuration as needed).
 
 ```
 {
@@ -306,21 +306,21 @@ Request timeout for icmp_seq 2
 }
 ```
 
-Я привел такую длинную конфигурация для того, что бы вы могли понять, как это устроено. Замените *mqtt_user_name* на имя пользователя вашего MQTT брокера, а *mqtt_password* - на пароль. Параметр *"name"* - имя сенсора по-умолчанию, которое появится в приложении Home после добавления сенсоров. Вы можете использовать любое, но я предпочитаю использовать нейтральные имена и потом переименовать сенсоры в приложении Home. Обратите внимание на параметр *"serialNumber"*. Я формировал его по следующему алгоритму *ID_сенсора_цвет_первые_6_цифр_адреса_сенсора*. Это позволяет определить сенсор в приложении Home и дать ему осмысленное имя в зависимости от расположения сенсора. Параметр *"topic"* должен оканчиваться порядковым номером сенсораp (0, 1, 2, 3, etc.). Надеюсь, это понятно.  
+I have provided such a long configuration so that you can understand how it is structured. Replace *mqtt_user_name* with the username of your MQTT broker, and *mqtt_password* with the password. The *"name"* parameter is the default sensor name that will appear in the Home app after adding the sensors. You can use any name, but I prefer to use neutral names and then rename the sensors in the Home app. Pay attention to the *"serialNumber"* parameter. I formed it according to the following algorithm: *ID_sensor_color_first_6_digits_of_sensor_address*. This allows you to identify the sensor in the Home app and give it a meaningful name depending on the sensor location. The *"topic"* parameter must end with the sensor sequence number (0, 1, 2, 3, etc.). I hope this is clear.
 
-Сохраните конфигурацию и перезапустите HomeBridge. Если все сделано правильно, то после перезапуска HomeBridge вы увидите датчики температуры в приложении Home. Вам не нужно добавлять их вручную, они появятся автоматически.  
+Save the configuration and restart HomeBridge. If everything is done correctly, then after restarting HomeBridge you will see the temperature sensors in the Home app. You do not need to add them manually; they will appear automatically.
 
-## 4. Прошивка контроллера теплицы
+## 4. Flashing the greenhouse controller
 
-Откройте скетч *GreenHouse.ino* и прошейте плату. После этого подключите все сенсоры. **Не забудьте про GSM антенну!** Подключите аккумулятор 18650. Подключите внешнее питание (если требуется) к порту USB-C. **Не включайте плату!**  
+Open the *GreenHouse.ino* sketch and flash the board. After that, connect all sensors. **Do not forget about the GSM antenna!** Connect the 18650 battery. Connect external power (if required) to the USB-C port. **Do not turn on the board!**
 
-### 4.1. Подготовка SD-Card
+### 4.1. Preparing the SD card
 
-Теперь вам понадобится микро SD карта. Карта используется для хранения настроек GSM, MQTT, и датчиков температуры. Отформатируйте карту в **FAT32** и скопируйте на нее файл *config.txt*. Файл должен быть расположен в корне файловой системы карты.  
+Now you will need a micro SD card. The card is used to store GSM, MQTT, and temperature sensor settings. Format the card as **FAT32** and copy the *config.txt* file to it. The file must be located in the root of the card's file system.
 
-### 4.2. Обновление конфигурационного файла
+### 4.2. Updating the configuration file
 
-Теперь вы должны изменить конфигурационный файл под ваши параметры. Откройте его в любом текстовом редакторе (убедитесь, что выбранный текстовый редактор может сохранить файл как простой текст в ASCII кодировке). Вы виде содержимое файл как показано ниже:  
+Now you must modify the configuration file for your parameters. Open it in any text editor (make sure that the selected text editor can save the file as plain text in ASCII encoding). You will see the contents of the file as shown below:
 
 ```
 [Board]
@@ -346,62 +346,62 @@ Address_0=9666714504207294760
 Address_1=18437195502557880616
 Address_2=290801794589212200
 Address_3=16791709353807948072
-```  
+```
 
-#### 4.2.1. Раздел Board
+#### 4.2.1. Board section
 
-В этом разделе всего два параметра: **ShortSleep** и **LongSleep**. Параметр **ShortSleep** указывает время сна в микросекудах, которое используется, если плата не смогла отправить данные на сервер. Если отправка данных была неудачна, что плата заснет на этот период времени. Значение по-умолчанию - 2 минуты. Параметр **LongSleep** - это время сна в микросекундах, которое используется когда данные были успешно переданы. Значение по-умолчанию - 15 минут.  
+This section has only two parameters: **ShortSleep** and **LongSleep**. The **ShortSleep** parameter specifies the sleep time in microseconds that is used if the board could not send data to the server. If data sending was unsuccessful, the board will sleep for this period of time. The default value is 2 minutes. The **LongSleep** parameter is the sleep time in microseconds that is used when data was successfully transmitted. The default value is 15 minutes.
 
-#### 4.2.2. Раздел GPRS
+#### 4.2.2. GPRS section
 
-Раздел *GPRS* содержит настройки вашей мобильной сети. Вы должны указать ваши **APN**, **username**, **password** и SIM **PIN**. Вы можете оставить пустыми те параметры, которые не требуются вашим мобильным оператором.  
+The *GPRS* section contains the settings for your mobile network. You must specify your **APN**, **username**, **password**, and SIM **PIN**. You can leave empty those parameters that are not required by your mobile operator.
 
-#### 4.2.3. Раздел MQTT
+#### 4.2.3. MQTT section
 
-Здесь вы должны указать настройки вашего MQTT брокера (сервера). Параметр **Server** - доменное имя вашего MQTT сервера (в примере, приведенном выше,  используется *broker.greenhouse.home*). Параметр **Port** - номер порта MQTT брокера (в нашем примере это *5555*). Параметры **UserName** и **Password**  - это имя пользователя и пароль для доступа к MQTT брокеру. Параметр **ClientID** - уникальное имя клиента **unique** MQTT брокера. Вы можете оставить его как есть.  
+Here you must specify the settings of your MQTT broker (server). The **Server** parameter is the domain name of your MQTT server (in the example above, *broker.greenhouse.home* is used). The **Port** parameter is the MQTT broker port number (in our example it is *5555*). The **UserName** and **Password** parameters are the username and password for accessing the MQTT broker. The **ClientID** parameter is the unique client name of the MQTT broker. You can leave it as is.
 
-#### 4.2.4. Раздел Sensors
+#### 4.2.4. Sensors section
 
-В этом разделе вы должны указать адреса своих датчиков температуры. В параметре **Count** нужно указать количество используемых датчиков. Затем, в каждом параметре **Address_n** должен быть указан *адрес датчика*. **N** соответствует номеру сообщения MQTT (*greenhouse/sensors/0*, *greenhouse/sensors/1*, и так далее) в конфигурации платина MQTT Things.  
+In this section you must specify the addresses of your temperature sensors. In the **Count** parameter, specify the number of sensors used. Then, in each **Address_n** parameter, the *sensor address* must be specified. **N** corresponds to the MQTT message number (*greenhouse/sensors/0*, *greenhouse/sensors/1*, and so on) in the MQTTThing plugin configuration.
 
-### 4.3. Проверка оборудования
+### 4.3. Hardware verification
 
-Все готово для первой проверки. Подключите датчики к плате контроллера, вставьте SD карту с файлом конфигурации, вставьте SIM карту и включите плату.  
+Everything is ready for the first check. Connect the sensors to the controller board, insert the SD card with the configuration file, insert the SIM card, and turn on the board.
 
-Если все было собрано правильно и конфигруационный файл корректен, то через несколько секунд красный светодиод рядом с модемом начнет мигать, указывая на попытку отправить данные. Псоле отключения светодиода подождите немного. Если он начнет мигать опять через примерно 2 минуты, то данные не были переданы на сервер. В этом случае проверьте настройки вашего сервера, роутера, MQTT брокера и всего, что связано с локальной сетью и Internet.  
+If everything was assembled correctly and the configuration file is correct, then after a few seconds the red LED next to the modem will start blinking, indicating an attempt to send data. After the LED turns off, wait a bit. If it starts blinking again after about 2 minutes, then the data was not transmitted to the server. In this case, check your server settings, router, MQTT broker, and everything related to the local network and Internet.
 
-Если светодиод начнет повторно мигать через примерно 15 минут, то данные были успешно переданы и вы должны увидеть текущую температуру в приложении Home.  
+If the LED starts blinking again after about 15 minutes, then the data was successfully transmitted and you should see the current temperature in the Home app.
 
-Если светодиод не начинает мигать после включения спустя долгое время, то проблема с файлом конфигурацци. Выключите плату, извлеките SD карту и проверьте файл конфигурации  
+If the LED does not start blinking after turning on for a long time, then there is a problem with the configuration file. Turn off the board, remove the SD card, and check the configuration file.
 
-## 5. Логгер температуры
+## 5. Temperature logger
 
-Проект содержит два приложения: сервис **Temperature Logger** и WEB приложения **Temperature Monitor**. Приложения написаны на Python и JavaScript. Необходим **Python 3.11** и WEB серсвер **nginx**. В этом разделе вы найдете детальные инструкции по установке всего необходимого. По [этой](https://greenhouse.dronetales.net) вы можете посмотреть, как это выглядит в реальности.  
+The project contains two applications: the **Temperature Logger** service and the **Temperature Monitor** web application. The applications are written in Python and JavaScript. **Python 3.11** and the **nginx** web server are required. In this section you will find detailed instructions for installing everything necessary. At [this](https://greenhouse.dronetales.net) link you can see how it looks in reality.
 
-<img width="1680" height="1050" alt="Снимок экрана — 2026-05-30 в 21 35 41" src="https://github.com/user-attachments/assets/57321409-9ff9-43b6-a319-9f182bb773a2" />
+<img width="1680" height="1050" alt="Screenshot — 2026-05-30 at 21 35 41" src="https://github.com/user-attachments/assets/57321409-9ff9-43b6-a319-9f182bb773a2" />
 
-### 5.1. Установка зависимостей
+### 5.1. Installing dependencies
 
-Для запуска этих приложений вам потребуется Python 3.11 и nginx. Если у вас установлено одно из этих приложений, просто пропустите соответствующий шаг.  
+To run these applications, you will need Python 3.11 and nginx. If you already have one of these applications installed, just skip the corresponding step.
 
-#### 5.1.1. Установка Python
+#### 5.1.1. Installing Python
 
-Для начала давайте установим Python 3.11. Для этого зайдите на свой сервер HomeBridge через SSH и выполните следующую команду:  
+First, let's install Python 3.11. To do this, connect to your HomeBridge server via SSH and run the following command:
 
 ```
 sudo apt update
 sudo apt install python3.11 python3.11-venv
-```  
+```
 
-#### 5.1.2. Установка nginx
+#### 5.1.2. Installing nginx
 
-Теперь нам необходимо установить nginx и certbot. Последний нужен для того, что бы получить SSL сертификат с сервиса Let's Encrypt. Для установки nginx выполните следующую команду:  
+Now we need to install nginx and certbot. The latter is needed to obtain an SSL certificate from the Let's Encrypt service. To install nginx, run the following command:
 
-`sudo apt install nginx certbot python3-certbot-nginx`  
+`sudo apt install nginx certbot python3-certbot-nginx`
 
-### 5.2. Подготовка директорий
+### 5.2. Preparing directories
 
-Все файлы приложений будут храниться в директории /opt/greenhouse/. Структура директорий должна выглядеть как показано ниже:  
+All application files will be stored in the /opt/greenhouse/ directory. The directory structure should look as shown below:
 
 ```
 /opt/greenhouse/  
@@ -427,7 +427,7 @@ sudo apt install python3.11 python3.11-venv
 └── settings.py               # Application settings  
 ```
 
-Владельцем всех директорий должен выступать текущий пользователь. В моем случае это пользователь *homebridge*. В команде ниже замените *homebridge* на имя вашего пользователя.  
+The owner of all directories must be the current user. In my case, this is the *homebridge* user. In the command below, replace *homebridge* with your username.
 
 ```
 sudo mkdir /opt/greenhouse
@@ -437,9 +437,9 @@ mkdir static
 mkdir static/css
 mkdir static/js
 mkdir templates
-```  
+```
 
-#### 5.2.1. Настройка Python Virtual Environment
+#### 5.2.1. Setting up the Python virtual environment
 
 ```
 python3.11 -m venv .venv
@@ -448,18 +448,18 @@ pip install Flask waitress
 source deactivate
 ```
 
-#### 5.2.2. Загрузка библиотеки Chart.js
+#### 5.2.2. Downloading the Chart.js library
 
 ```
 cd /opt/greenhouse/static/js
 wget -O chart.js https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js
-```  
+```
 
-#### 5.2.3. Установка файлов приложения
+#### 5.2.3. Installing application files
 
-Теперь скопируйте все файлы из директории **Logger** в директорию **/opt/greenhouse** на вашем **HomeBridge** сервере. Если вы столкнулись с любой проблемой в процессе копирования, вы можете использовать следующий трюк: используйте текстовый редактор nano на вашем сервере HomeBridge, откройте файл локально и скопируйте-вставьте содержимое соответствующего файла в nano. Не самый быстрый способ, но зато 100% рабочий.  
+Now copy all files from the **Logger** directory to the **/opt/greenhouse** directory on your **HomeBridge** server. If you encounter any problem during copying, you can use the following trick: use the nano text editor on your HomeBridge server, open the file locally, and copy-paste the contents of the corresponding file into nano. Not the fastest method, but it is 100% workable.
 
-Не забудьте изменить файл **settings.py** обновив следующие строки:  
+Do not forget to modify the **settings.py** file by updating the following lines:
 
 ```
 MQTT_SERVER     = "mqtt_server_ip"
@@ -467,19 +467,19 @@ MQTT_USER_NAME  = "mqtt_user_name"
 MQTT_PASSWORD   = "mqtt_password"
 ```
 
-Замените *mqtt_server_ip* на корректный IP адрес вашего MQTT брокера; *mqtt_user_name* - на корректное имя пользователя и *mqtt_password* - на корректный пароль.  
+Replace *mqtt_server_ip* with the correct IP address of your MQTT broker; *mqtt_user_name* with the correct username; and *mqtt_password* with the correct password.
 
-### 5.3. Установка и запуск системного сервиса
+### 5.3. Installing and starting the system service
 
-Теперь необходимо настроить приложения, что бы они выполнялись как системный сервис.  
+Now we need to configure the applications so that they run as a system service.
 
-#### 5.3.1. Запуск WEB приложения как системный сервис
+#### 5.3.1. Starting the web application as a system service
 
-Выполните следующую команду:  
+Run the following command:
 
-`sudo nano /etc/systemd/system/greenhouse-web.service`  
+`sudo nano /etc/systemd/system/greenhouse-web.service`
 
-Затем вставьте следующее содержимое в созданный файл:  
+Then insert the following content into the created file:
 
 ```
 [Unit]
@@ -499,21 +499,21 @@ RestartSec=5
 WantedBy=multi-user.target
 ```
 
-Подключаем и запускаем сервис.  
+Enable and start the service.
 
 ```
 sudo systemctl daemon-reload
 sudo systemctl enable greenhouse-web
 sudo systemctl start greenhouse-web
-```  
+```
 
-#### 5.3.2. Запуск приложения Logger как системный сервис
+#### 5.3.2. Starting the Logger application as a system service
 
-Выполните следующую команду:  
+Run the following command:
 
-`sudo nano /etc/systemd/system/greenhouse-logger.service`  
+`sudo nano /etc/systemd/system/greenhouse-logger.service`
 
-Затем вставьте следующее содержимое в созданный файл:  
+Then insert the following content into the created file:
 
 ```
 [Unit]
@@ -531,9 +531,9 @@ RestartSec=10
 
 [Install]
 WantedBy=multi-user.target
-```  
+```
 
-Подключение и запуск сервиса **Logger**.
+Enabling and starting the **Logger** service.
 
 ```
 sudo systemctl daemon-reload
@@ -541,13 +541,13 @@ sudo systemctl enable greenhouse-logger
 sudo systemctl start greenhouse-logger
 ```
 
-### 5.4. Настройка nginx
+### 5.4. Configuring nginx
 
-Выполните следующую команду:  
+Run the following command:
 
 `sudo nano /etc/nginx/sites-available/greenhouse`
 
-Вставьте следующее содержимое в созданный файл.  
+Insert the following content into the created file.
 
 ```
 server {
@@ -564,38 +564,38 @@ server {
 }
 ```
 
-Замените *chart.greenhouse.home* на имя вашего домена.  
+Replace *chart.greenhouse.home* with your domain name.
 
-Подключите сайт.  
+Enable the site.
 
 ```
 sudo ln -s /etc/nginx/sites-available/greenhouse /etc/nginx/sites-enabled/
 sudo nginx -t
 sudo systemctl reload nginx
-```  
+```
 
-### 5.5. Получение SSL сертификата
+### 5.5. Obtaining an SSL certificate
 
-`sudo certbot --nginx -d chart.greenhouse.home`  
+`sudo certbot --nginx -d chart.greenhouse.home`
 
-замените *chart.greenhouse.home* на имя вашего домена.  
+replace *chart.greenhouse.home* with your domain name.
 
-Следуйте инструкции. Certbot автоматически изменит конфигурацию Nginx для работы с SSL и протоколом HTTPS.  
+Follow the instructions. Certbot will automatically modify the Nginx configuration to work with SSL and the HTTPS protocol.
 
-#### 5.5.1. Настройка автообновления SSL сертификата
+#### 5.5.1. Setting up SSL certificate auto-renewal
 
-Certbot сам настроит таймер systemd. Проверьте, что он активен:  
+Certbot will configure the systemd timer itself. Check that it is active:
 
-`sudo systemctl status certbot.timer`  
+`sudo systemctl status certbot.timer`
 
-Проверить процесс автообновление можно следующей командой:  
+You can check the auto-renewal process with the following command:
 
-`sudo certbot renew --dry-run`  
+`sudo certbot renew --dry-run`
 
-Перезапустите nginx:  
+Restart nginx:
 
 `sudo nginx -t && sudo systemctl reload nginx`
 
-**Надеюсь, я не забыл ничего важного.**  
+**I hope I have not forgotten anything important.**
 
-Если у вас возникли какие-либо вопросы, вы можете задать их в моем [телеграм канале](t.me/drone_tales).  
+If you have any questions, you can ask them in my [Telegram channel](t.me/drone_tales).
