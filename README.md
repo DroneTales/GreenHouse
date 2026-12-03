@@ -1,6 +1,6 @@
 # Greenhouse Controller for Apple Home
 
-Here you will find the firmware and schematic of a greenhouse controller compatible with Apple Home. Also, here are Python scripts for running the temperature logger and the temperature control web interface, which you can run on your home server. For any questions, welcome to my [Telegram channel](t.me/drone_tales).
+Here you will find the firmware and schematic of a greenhouse controller compatible with Apple Home. Also, here are Python scripts for running the temperature logger and the temperature control web interface, which you can run on your home server. For any questions, welcome to my [Telegram channel](https://t.me/drone_tales).
 
 **Components used**
 
