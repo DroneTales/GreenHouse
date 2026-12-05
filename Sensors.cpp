@@ -36,10 +36,10 @@ void SensorsGetTemperature(SENSORS_CONFIG& Config, SENSORS_DATA& Data)
     // Wait for sensors initialization.
     delay(SENSORS_INIT_DELAY);
     
-    // Initializa DS18B20 sensor.
+    // Initialize DS18B20 sensor.
     OneWire32 Sensor(DS18B20_PIN);
     
-    // Request temperature from all connected sensros.
+    // Request temperature from all connected sensors.
     Sensor.request();
     delay(SENSORS_READING_DELAY);
     

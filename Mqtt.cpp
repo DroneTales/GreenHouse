@@ -62,7 +62,7 @@ bool MqttPublish(const BATTERY_INFO& BatteryInfo,
         return false;
 
     // Publish battery voltage. As it is used for logging only we
-    // can simple ignore publishing error if any.
+    // Can simply ignore publishing error if any.
     memset(Message, 0, sizeof(Message));
     sprintf(Message, "%.2f", BatteryInfo.Voltage);
     MqttClient.publish(MQTT_TOPIC_BATTERY_VOLTAGE, Message);

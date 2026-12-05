@@ -66,7 +66,7 @@
 #define ESP32_SENSOR_VP         ESP32_ADC_02
 #define ESP32_SENSOR_VN         ESP32_ADC_03
 
-/*                          Termperature sensor pins                          */
+/*                          Temperature sensor pins                          */
 
 #define DS18B20_POWER_PIN       ESP32_GPIO_18
 #define DS18B20_PIN             ESP32_GPIO_19

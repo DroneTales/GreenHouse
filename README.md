@@ -1,6 +1,6 @@
 # Greenhouse Controller for Apple Home
 
-Here you will find the firmware and schematic of a greenhouse controller compatible with Apple Home. Also, here are Python scripts for running the temperature logger and the temperature control web interface, which you can run on your home server. For any questions, welcome to my [Telegram channel](https://t.me/drone_tales).
+Here you will find the firmware and schematic of a greenhouse controller compatible with Apple Home. Also, here are Python scripts for running the temperature logger and the temperature monitor web interface, which you can run on your home server. For any questions, welcome to my [Telegram channel](https://t.me/drone_tales).
 
 **Components used**
 
@@ -12,7 +12,11 @@ Here you will find the firmware and schematic of a greenhouse controller compati
 - 1K resistor - 2 pcs.
 - 4.7K resistor - 1 pc.
 - 47K resistor - 1 pc.
-- 3000mF x 6.3V capacitor - 1 pc.
+- 6300 µF x 6.3 V electrolytic capacitor - 1 pc.
+- 18650 Li-Ion battery - 1 pc.
+- GSM antenna - 1 pc. (usually supplied with the board)
+- micro SD card - 1 pc.
+- SIM card - 1 pc.
 
 **Arduino libraries used**
 
@@ -155,7 +159,7 @@ Now we need to find out the addresses of the temperature sensors so that we can 
 
 ### 2.1. Assembling the device
 
-Before continuing, we must assemble the device. Use the schematic and board view from the *wiring* folder. After assembly, connect the GSM antenna and do not disconnect it. Turning on the device without a connected GSM antenna may damage the GSM modem.
+Before continuing, we must assemble the device. Use the schematic and board view from the *wiring* folder. The capacitor C1 is labelled `6300mF` in the schematic; read it as **6300 µF**. After assembly, connect the GSM antenna and do not disconnect it. Turning on the device without a connected GSM antenna may damage the GSM modem.
 
 If desired, you can use any ESP32-based board to determine the addresses of the temperature sensors, but I will assume that you will use the controller board.
 
@@ -312,7 +316,7 @@ Save the configuration and restart HomeBridge. If everything is done correctly, 
 
 ## 4. Flashing the greenhouse controller
 
-Open the *GreenHouse.ino* sketch and flash the board. After that, connect all sensors. **Do not forget about the GSM antenna!** Connect the 18650 battery. Connect external power (if required) to the USB-C port. **Do not turn on the board!**
+Open the *GreenHouse.ino* sketch and flash the board. After that, connect all sensors. **Do not forget about the GSM antenna!** Connect the 18650 battery. Connect external power (if required) to the USB-C port. **Do not power the board on yet** — it needs the SD card with the configuration file first, see 4.1 and 4.2.
 
 ### 4.1. Preparing the SD card
 
@@ -358,7 +362,7 @@ The *GPRS* section contains the settings for your mobile network. You must speci
 
 #### 4.2.3. MQTT section
 
-Here you must specify the settings of your MQTT broker (server). The **Server** parameter is the domain name of your MQTT server (in the example above, *broker.greenhouse.home* is used). The **Port** parameter is the MQTT broker port number (in our example it is *5555*). The **UserName** and **Password** parameters are the username and password for accessing the MQTT broker. The **ClientID** parameter is the unique client name of the MQTT broker. You can leave it as is.
+Here you must specify the settings of your MQTT broker (server). The **Server** parameter is the domain name of your MQTT server (in the example above, *broker.greenhouse.home* is used). The **Port** parameter is the MQTT broker port number (in the example above it is *1883*). The **UserName** and **Password** parameters are the username and password for accessing the MQTT broker. The **ClientID** parameter is the unique client name of the MQTT broker. You can leave it as is.
 
 #### 4.2.4. Sensors section
 
@@ -444,9 +448,11 @@ mkdir templates
 ```
 python3.11 -m venv .venv
 source .venv/bin/activate
-pip install Flask waitress
+pip install Flask waitress paho-mqtt
 source deactivate
 ```
+
+The logger needs **paho-mqtt** on top of Flask and waitress — without it the service will not start. The same three packages are listed in *requirements.txt* in the *Logger* directory, so after copying the files (see 5.2.3) you can simply run `pip install -r requirements.txt`.
 
 #### 5.2.2. Downloading the Chart.js library
 
@@ -468,6 +474,17 @@ MQTT_PASSWORD   = "mqtt_password"
 ```
 
 Replace *mqtt_server_ip* with the correct IP address of your MQTT broker; *mqtt_user_name* with the correct username; and *mqtt_password* with the correct password.
+
+#### 5.2.4. Web interface credentials
+
+The sensors configuration page is protected by HTTP basic auth. The login and password are two constants at the top of *sensors.py*:
+
+```
+USERNAME = 'admin'
+PASSWORD = 'greenhouse'
+```
+
+These are demo values, not secrets. Change them in *sensors.py* before exposing the dashboard to the Internet, then restart the web service (see 5.3.1).
 
 ### 5.3. Installing and starting the system service
 
@@ -598,4 +615,4 @@ Restart nginx:
 
 **I hope I have not forgotten anything important.**
 
-If you have any questions, you can ask them in my [Telegram channel](t.me/drone_tales).
+If you have any questions, you can ask them in my [Telegram channel](https://t.me/drone_tales).
