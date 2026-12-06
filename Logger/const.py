@@ -2,6 +2,8 @@
 # Database configuration.
 
 # Path to the SQLite database file used for storing sensor data.
+# It may be absolute or relative; a relative path is resolved against the
+# working directory. Set it to the path you need for your installation.
 DATABASE_FILE_NAME              = "./greenhouse.db"
 
 ########################################################################

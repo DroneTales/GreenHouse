@@ -583,6 +583,14 @@ MQTT_PASSWORD   = "mqtt_password"
 
 Replace *mqtt_server_ip* with the correct IP address of your MQTT broker; *mqtt_user_name* with the correct username; and *mqtt_password* with the correct password.
 
+Also set the path to the database in *const.py*:
+
+```
+DATABASE_FILE_NAME = "./greenhouse.db"
+```
+
+You can use an absolute path or a path relative to the working directory. With `WorkingDirectory=/opt/greenhouse`, the value above resolves to `/opt/greenhouse/greenhouse.db`.
+
 #### 5.2.4. Web interface credentials
 
 The sensors configuration page is protected by HTTP basic auth. The login and password are two constants at the top of *sensors.py*:
@@ -619,7 +627,9 @@ Names are labels only and can be changed; the table above lists the default name
 
 Now we need to configure the applications so that they run as a system service.
 
-**How the applications must be started.** Both services must be started as scripts from the application directory: `/opt/greenhouse/.venv/bin/python server.py` and `/opt/greenhouse/.venv/bin/python logger.py`, with `WorkingDirectory=/opt/greenhouse`. They create the database only when they run as `__main__`, and the default database path in `const.py` is relative; starting the web application through `waitress-serve`, Gunicorn, Flask CLI or by importing `server.app` skips the database creation and may resolve the database file in the wrong directory. The systemd units below already follow this requirement. If you use another launcher, create the database once and set the working directory before starting the application.
+**How the applications must be started.** Both services must be started as scripts from the application directory: `/opt/greenhouse/.venv/bin/python server.py` and `/opt/greenhouse/.venv/bin/python logger.py`, with `WorkingDirectory=/opt/greenhouse`. They create the database only when they run as `__main__`; starting the web application through `waitress-serve`, Gunicorn, Flask CLI or by importing `server.app` skips the database creation. The database path in `const.py` is used as is; it may be absolute or relative to the working directory, so keep `WorkingDirectory` consistent if you choose a relative path. The systemd units below already follow this requirement. If you use another launcher, create the database once before starting the application.
+
+`WorkingDirectory` is a systemd `[Service]` option. It sets the working directory of the process before the applications start. Both units below set it to `/opt/greenhouse`; keep the same value for both services when the database path is relative, otherwise they will open different database files. If the option is omitted, a system service starts with `/` as its working directory.
 
 #### 5.3.1. Starting the web application as a system service
 
