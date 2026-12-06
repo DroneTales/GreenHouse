@@ -6,6 +6,29 @@
 let editingSensorId = null;
 
 // =============================================================================
+// HTTP error messages.
+
+async function readErrorMessage(resp)
+{
+    const contentType = resp.headers.get('Content-Type') || '';
+    if (contentType.includes('application/json'))
+    {
+        try
+        {
+            const data = await resp.json();
+            if (data && data.error)
+                return data.error;
+        }
+        catch (err)
+        {
+            // Fall back to the HTTP status.
+        }
+    }
+
+    return `HTTP ${resp.status} ${resp.statusText}`.trim();
+}
+
+// =============================================================================
 
 
 // =============================================================================
@@ -20,7 +43,7 @@ async function loadSensors()
 {
     const resp = await fetch('/api/sensors');
     if (!resp.ok)
-        throw new Error('Failed to load sensors');
+        throw new Error(await readErrorMessage(resp));
 
     const sensors = await resp.json();
     const tbody = document.querySelector('#sensors-table tbody');
@@ -66,6 +89,16 @@ async function loadSensors()
 
 // =============================================================================
 
+
+function loadSensorsSafe()
+{
+    loadSensors().catch(err =>
+        {
+            console.error(err);
+            alert(err.message);
+        }
+    );
+}
 
 // =============================================================================
 // Form Mode Management (Add vs. Edit).
@@ -142,16 +175,15 @@ async function handleFormSubmit(event)
                 body: JSON.stringify(payload)
             }
         );
-        const result = await resp.json();
         if (!resp.ok)
         {
-            alert(result.error || 'Operation failed');
+            alert(await readErrorMessage(resp));
             return;
         }
 
         // Success: reset form and refresh the table.
         cancelEdit();
-        loadSensors();
+        loadSensorsSafe();
     }
     catch(err)
     {
@@ -179,15 +211,14 @@ async function deleteSensor(id)
     try
     {
         const resp = await fetch(`/api/sensors/${id}`, { method: 'DELETE' });
-        const result = await resp.json();
         if (!resp.ok)
         {
-            alert(result.error || 'Deletion failed');
+            alert(await readErrorMessage(resp));
             return;
         }
 
         // Refresh table to reflect the deletion.
-        loadSensors();
+        loadSensorsSafe();
     }
     catch(err)
     {
@@ -209,7 +240,7 @@ document.addEventListener('DOMContentLoaded', () =>
         document.getElementById('cancel-edit-btn').addEventListener('click', cancelEdit);
 
         // Load the initial sensor list.
-        loadSensors();
+        loadSensorsSafe();
     }
 );
 
