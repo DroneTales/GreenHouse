@@ -556,8 +556,8 @@ mkdir templates
 ```
 python3.11 -m venv .venv
 source .venv/bin/activate
-pip install Flask waitress paho-mqtt
-source deactivate
+pip install "Flask~=3.1" "waitress~=3.0" "paho-mqtt~=2.1"
+deactivate
 ```
 
 The logger needs **paho-mqtt** on top of Flask and waitress — without it the service will not start. The same three packages are listed in *requirements.txt* in the *Logger* directory, so after copying the files (see 5.2.3) you can simply run `pip install -r requirements.txt`.
@@ -775,3 +775,7 @@ Lost measurements are stored as an empty value (see 4.2.6) and are skipped durin
 **I hope I have not forgotten anything important.**
 
 If you have any questions, you can ask them in my [Telegram channel](https://t.me/drone_tales).
+
+## License
+
+This project is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE).
