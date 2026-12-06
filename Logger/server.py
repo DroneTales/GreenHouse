@@ -74,6 +74,9 @@ def api_sensors():
 # 0 means raw (not aggregated) data.
 BUCKET_SIZES = (0, 3600, 86400, 604800, 2592000)
 
+# SQLite stores Unix timestamps as signed 64-bit integers.
+MAX_TIMESTAMP = 2**63 - 1
+
 # Bucketed query. For every bucket it returns the median value, the minimum,
 # the maximum and the number of samples. SQLite has no median() function, so
 # the median is selected as the middle row (or the average of the two middle
@@ -110,6 +113,26 @@ BUCKETED_QUERY = """
 """
 
 
+# Median aggregation is used up to this range. Longer ranges use the mean.
+MEDIAN_MAX_RANGE = 1095 * 86400
+
+# Mean query. Used for ranges longer than MEDIAN_MAX_RANGE: with such large
+# buckets a single failed reading is negligible, and an exact median over
+# millions of rows is too expensive for the dashboard.
+MEAN_QUERY = """
+    select SENSOR_ID,
+           :start + ((DATE_TIME - :start) / :bucket) * :bucket as DATE_TIME,
+           avg(VALUE) as VALUE,
+           min(VALUE) as MIN,
+           max(VALUE) as MAX,
+           count(*) as SAMPLES
+    from MQTT_DATA
+    where DATE_TIME >= :start and DATE_TIME <= :end and VALUE is not null
+    group by SENSOR_ID, (DATE_TIME - :start) / :bucket
+    order by DATE_TIME, SENSOR_ID
+"""
+
+
 # Fetch historical measurement data.
 @app.route('/api/data')
 def api_data():
@@ -136,6 +159,13 @@ def api_data():
     # Validate that both parameters are present.
     if start is None or end is None:
         return jsonify({"error": "start and end query parameters required"}), 400
+
+    # Reject negative timestamps, reversed intervals and values that do not
+    # fit into SQLite's signed 64-bit integer.
+    if start < 0 or start > end or end > MAX_TIMESTAMP:
+        return jsonify({
+            "error": "start must be non-negative, end must be a valid timestamp, and start must not exceed end"
+        }), 400
 
     # An absent "bucket" means raw data; any other value must be supported.
     bucket = 0
@@ -170,8 +200,10 @@ def api_data():
         else:
             # Aggregated data. NULL values (lost measurements) are skipped,
             # so a bucket without a single reading is absent from the result
-            # and the chart shows a gap there.
-            rows = conn.execute(BUCKETED_QUERY, {
+            # and the chart shows a gap there. Long ranges use the mean, the
+            # shorter ones use the median.
+            query = MEAN_QUERY if end - start > MEDIAN_MAX_RANGE else BUCKETED_QUERY
+            rows = conn.execute(query, {
                 "start": start, "end": end, "bucket": bucket}).fetchall()
 
             data = []

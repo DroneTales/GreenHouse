@@ -752,25 +752,13 @@ The dashboard does not always plot raw measurements. Up to seven days every stor
 | 8–31 days | median per hour | up to 744 | days |
 | 32–92 days | median per day | up to 92 | days |
 | 93–1095 days | median per week | up to 157 | months |
-| more than 1095 days | median per 30 days | up to 120 per 10 years | years |
+| more than 1095 days | mean per 30 days | up to 120 per 10 years | years |
 
 The intervals have a fixed length and start at the beginning of the selected range; they are deliberately not aligned to calendar days, weeks or months. This keeps the result independent of the server time zone.
 
-Every aggregated point is the **median** of the raw readings in its interval. The point also carries the minimum, the maximum and the number of samples; hovering over the point shows them, for example `Zone 1: 24.5 (min 21.2, max 28.7, n=96)`. The median is used instead of the arithmetic mean so that a single failed reading does not move the point. The minimum and maximum are kept in the tooltip because the median alone can hide a short spike.
+Up to 1095 days every aggregated point is the **median** of the raw readings in its interval: a single failed reading does not move the point. Longer ranges use the **arithmetic mean** of the raw readings: with 30-day buckets a single reading is negligible, and an exact median over millions of rows would make the dashboard too slow. In both cases the point carries the minimum, the maximum and the number of samples; hovering over the point shows them, for example `Zone 1: 24.5 (min 21.2, max 28.7, n=96)`. The minimum and maximum are kept in the tooltip because the point value alone can hide a short spike.
 
 Lost measurements are stored as an empty value (see 4.2.6) and are skipped during aggregation. An interval without a single reading is therefore absent from the result and the chart shows a gap at that place: a gap means lost data, not zero.
-
-The same data is available directly from the API:
-
-`/api/data?start=<unix-time>&end=<unix-time>&bucket=<seconds>`
-
-- `bucket=0` (default) – raw measurements;
-- `bucket=3600` – one point per hour;
-- `bucket=86400` – one point per day;
-- `bucket=604800` – one point per week;
-- `bucket=2592000` – one point per 30 days.
-
-Aggregated records contain `sensor_id`, `date_time`, `value` (the median), `min`, `max` and `samples`. Any other bucket value returns `400 Bad Request`.
 
 **Browser cache.** The dashboard scripts are referenced as `/static/js/app.js?v=2` and `/static/js/date-adapter.js?v=2` in `templates/index.html`; the sensors page uses `/static/js/sensors.js?v=3` in `templates/sensors.html`. Bump that number whenever you change one of these files, otherwise browsers keep the previous version in their cache.
 
