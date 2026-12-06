@@ -131,7 +131,7 @@ bool PublishData(const CONFIG& Config, const BATTERY_INFO& BatteryInfo,
 void setup()
 {
     // The very first thing we have to do is to disable brownout detection.
-    uint32_t BownOutState = READ_PERI_REG(RTC_CNTL_BROWN_OUT_REG);
+    uint32_t BrownOutState = READ_PERI_REG(RTC_CNTL_BROWN_OUT_REG);
     WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);
 
     // Initialize the on-board battery.
@@ -164,20 +164,20 @@ void setup()
         SENSORS_DATA SensorsData;
         CollectData(Config.Sensors, BatteryInfo, SensorsData);
 
-        // All data callected. We can try to send it to the MQTT broker.
+        // All data collected. We can try to send it to the MQTT broker.
         if (PublishData(Config, BatteryInfo, SensorsData))
             // If data was published then we can set the sleep duration
             // to a long period.
             SleepDuration = Config.Board.LongSleep;
     }
 
-    // Turn off the on-board harware by disable the on-board battery
+    // Turn off the on-board hardware by disabling the on-board battery
     // power source.
     BattDisable();
     
-    // We must restore the brown-out detection state before goint
+    // We must restore the brown-out detection state before going
     // to sleep.
-    WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, BownOutState);
+    WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, BrownOutState);
     
     // Hibernate the board for the specified period of time.
     Hibernate(SleepDuration);

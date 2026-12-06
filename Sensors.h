@@ -9,7 +9,7 @@
 // Temperature data.
 struct SENSORS_DATA
 {
-    // Number of sensors in sesnors array.
+    // Number of sensors in sensors array.
     uint8_t     Count;
     float       Sensors[SENSORS_MAX_NUMBER];
 };

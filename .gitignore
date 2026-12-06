@@ -1,3 +1,7 @@
-Config.h.my
 .DS_Store
-PrivateConfig.h
+.venv/
+__pycache__/
+*.pyc
+*.db
+*.db-wal
+*.db-shm

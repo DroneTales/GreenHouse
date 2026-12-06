@@ -28,14 +28,14 @@ void setup()
 	delay(1000);
 	Serial.begin(115200);
 	
-	uint64_t addr[MaxDevs];
+	uint64_t addr[MaxDevs] = { 0 };
 	uint8_t devices = ds.search(addr, MaxDevs);
 	for (uint8_t i = 0; i < devices; i += 1)
 		Serial.printf("%d: 0x%llx [%llu]\n", i, addr[i], addr[i]);
 
 	ds.request();
 	delay(750);
-	for (uint8_t i = 0; i < MaxDevs; i++)
+	for (uint8_t i = 0; i < devices; i++)
 	{
 		uint8_t err = ds.getTemp(addr[i], currTemp[i]);
 		if (err)

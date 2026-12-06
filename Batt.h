@@ -9,9 +9,9 @@
 // The structure contains the on-board battery information.
 struct BATTERY_INFO
 {
-    // Current raw battery voltage. Used for loggin only.
+    // Current raw battery voltage. Used for logging only.
     float       Voltage;
-    // The current ob-board battery capacity.
+    // The current on-board battery capacity.
     uint8_t     Capacity;
 };
 

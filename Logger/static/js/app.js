@@ -8,6 +8,8 @@ let enabledToggleIds = new Set();
 
 let chart = null;
 let lastFetchedData = [];
+// Time unit currently used by the chart x axis.
+let currentTimeUnit = 'hour';
 
 // =============================================================================
 
@@ -101,9 +103,33 @@ function getActiveSensorIds()
     return active;
 }
 
-async function fetchData(startUnix, endUnix)
+// Aggregation buckets in seconds; 0 means raw data.
+const BUCKET_RAW = 0;
+const BUCKET_HOUR = 3600;
+const BUCKET_DAY = 86400;
+const BUCKET_WEEK = 604800;
+const BUCKET_MONTH = 2592000;
+
+// Picks the aggregation bucket and the x axis unit for the given range.
+// Short ranges keep raw data; longer ones are aggregated by the server.
+function pickAggregation(startUnix, endUnix)
 {
-    const url = `/api/data?start=${startUnix}&end=${endUnix}`;
+    const days = (endUnix - startUnix) / 86400;
+
+    if (days <= 7)
+        return { bucket: BUCKET_RAW, unit: days <= 2 ? 'hour' : 'day' };
+    if (days <= 31)
+        return { bucket: BUCKET_HOUR, unit: 'day' };
+    if (days <= 92)
+        return { bucket: BUCKET_DAY, unit: 'day' };
+    if (days <= 1095)
+        return { bucket: BUCKET_WEEK, unit: 'month' };
+    return { bucket: BUCKET_MONTH, unit: 'year' };
+}
+
+async function fetchData(startUnix, endUnix, bucket)
+{
+    const url = `/api/data?start=${startUnix}&end=${endUnix}&bucket=${bucket}`;
     const resp = await fetch(url);
     if (!resp.ok)
         throw new Error('Failed to fetch data');
@@ -128,12 +154,21 @@ function buildDatasets(dataArray, activeSensorIds, sensorMap)
             if (!groups[sid])
                 groups[sid] = [];
             
-            groups[sid].push(
-                {
-                    x: point.date_time * 1000,
-                    y: point.value
-                }
-            );
+            // Aggregated points carry min/max/samples from the server; raw
+            // points have none of them. The median of two middle samples can
+            // be a long float, so aggregated values are rounded for display.
+            const aggregated = point.min !== undefined;
+            const item = {
+                x: point.date_time * 1000,
+                y: aggregated ? Math.round(point.value * 100) / 100 : point.value
+            };
+            if (aggregated)
+            {
+                item.min = point.min;
+                item.max = point.max;
+                item.samples = point.samples;
+            }
+            groups[sid].push(item);
         }
     );
 
@@ -196,7 +231,7 @@ function rebuildChartWithCurrentData()
                         type: 'time',
                         time:
                         {
-                            unit: 'minute',
+                            unit: currentTimeUnit,
                             tooltipFormat: 'yyyy-MM-dd HH:mm:ss',
                             displayFormats:
                             {
@@ -225,7 +260,22 @@ function rebuildChartWithCurrentData()
                     tooltip:
                     {
                         mode: 'index',
-                        intersect: false
+                        intersect: false,
+                        callbacks:
+                        {
+                            label: (context) =>
+                                {
+                                    const raw = context.raw;
+                                    const name = context.dataset.label;
+                                    if (!raw)
+                                        return name;
+                                    if (raw.min === undefined)
+                                        return `${name}: ${raw.y}`;
+                                    return `${name}: ${raw.y} ` +
+                                        `(min ${raw.min}, max ${raw.max}, ` +
+                                        `n=${raw.samples})`;
+                                }
+                        }
                     },
                     legend:
                     {
@@ -252,7 +302,9 @@ async function updateChart(startUnix, endUnix, labelText)
 {
     try
     {
-        const data = await fetchData(startUnix, endUnix);
+        const aggregation = pickAggregation(startUnix, endUnix);
+        currentTimeUnit = aggregation.unit;
+        const data = await fetchData(startUnix, endUnix, aggregation.bucket);
         lastFetchedData = data;
         rebuildChartWithCurrentData();
         if (labelText)

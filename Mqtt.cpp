@@ -14,7 +14,7 @@ constexpr uint8_t MQTT_CONNECT_RETRY = 10;
 const char* const MQTT_TOPIC_BATTERY_CAPACITY = "greenhouse/battery";
 // MQTT battery voltage topic. Used only for logging.
 const char* const MQTT_TOPIC_BATTERY_VOLTAGE = "greenhouse/battery/voltage";
-// MQTT sensoes termperature topics.
+// MQTT sensors temperature topics.
 const char* const MQTT_TOPIC_SENSORS = "greenhouse/sensors/%u";
 
 /******************************************************************************/
@@ -36,7 +36,6 @@ bool MqttConnect(const MQTT_CONFIG& Config)
     MqttClient.setServer(Config.Server, Config.Port);
     
     // Try to connect to MQTT broker.
-    uint8_t Retry = 0;
     for (uint8_t Retry = 0; Retry < MQTT_CONNECT_RETRY; Retry++)
     {
         if (MqttClient.connect(Config.ClientId, Config.UserName, Config.Password))
@@ -57,14 +56,14 @@ bool MqttPublish(const BATTERY_INFO& BatteryInfo,
     
     // Publish the battery capacity. It is critical information so
     // we can not ignore the result.
-    sprintf(Message, "%u", BatteryInfo.Capacity);
+    snprintf(Message, sizeof(Message), "%u", (unsigned)BatteryInfo.Capacity);
     if (!MqttClient.publish(MQTT_TOPIC_BATTERY_CAPACITY, Message))
         return false;
 
     // Publish battery voltage. As it is used for logging only we
     // Can simply ignore publishing error if any.
     memset(Message, 0, sizeof(Message));
-    sprintf(Message, "%.2f", BatteryInfo.Voltage);
+    snprintf(Message, sizeof(Message), "%.2f", BatteryInfo.Voltage);
     MqttClient.publish(MQTT_TOPIC_BATTERY_VOLTAGE, Message);
     
     // Publish sensors temperature.
@@ -73,8 +72,8 @@ bool MqttPublish(const BATTERY_INFO& BatteryInfo,
         memset(Message, 0, sizeof(Message));
         memset(Topic, 0, sizeof(Topic));
 
-        sprintf(Topic, MQTT_TOPIC_SENSORS, i);
-        sprintf(Message, "%.1f", SensorsData.Sensors[i]);
+        snprintf(Topic, sizeof(Topic), MQTT_TOPIC_SENSORS, (unsigned)i);
+        snprintf(Message, sizeof(Message), "%.1f", SensorsData.Sensors[i]);
         if (!MqttClient.publish(Topic, Message))
             return false;
     }

@@ -6,7 +6,7 @@
 /******************************************************************************/
 /*                          Configuration  constants                          */
 
-// GPRS APN maxumum length.
+// GPRS APN maximum length.
 constexpr uint8_t GPRS_APN_LEN = 64;
 // GPRS user name maximum length.
 constexpr uint8_t GPRS_USER_NAME_LEN = 64;
@@ -38,7 +38,7 @@ struct BOARD_CONFIG
 {
     // Short sleep interval in microseconds.
     uint64_t    ShortSleep;
-    // Long sleep interval in milliseconds.
+    // Long sleep interval in microseconds.
     uint64_t    LongSleep;
 };
 

@@ -368,6 +368,91 @@ Here you must specify the settings of your MQTT broker (server). The **Server** 
 
 In this section you must specify the addresses of your temperature sensors. In the **Count** parameter, specify the number of sensors used. Then, in each **Address_n** parameter, the *sensor address* must be specified. **N** corresponds to the MQTT message number (*greenhouse/sensors/0*, *greenhouse/sensors/1*, and so on) in the MQTTThing plugin configuration.
 
+#### 4.2.5. INI file format
+
+The firmware uses a deliberately small and strict INI parser. It never tries to guess what you meant: a line is either parsed exactly as described below or ignored, and a missing required key rejects the whole file. The parser produces no error messages, so the first visible symptom is usually that the board sends no data at all.
+
+**File**
+
+- The file must be named `config.txt` and placed in the root of the SD card. Any other name or a subdirectory is not found.
+- Save it as plain ASCII **without a BOM**. A UTF-8 BOM corrupts the very first line, so `[Board]` is not recognised and the whole file is rejected.
+- Both LF and CRLF line endings are accepted.
+- A line must not be longer than **127 characters**, including the key, the `=`, the value and any comment. The parser uses a fixed 128-byte buffer and does not check the length: 127 characters is the last safe value, while a 128-character line already corrupts the stack and crashes the board (see 4.2.6). Keep lines shorter than 120 characters to leave a margin.
+- Empty lines are ignored.
+
+**Sections**
+
+- A section header is `[Name]` alone on its line.
+- Only four names are recognised: `Board`, `GPRS`, `MQTT`, `Sensors`.
+- Names are case-insensitive: `[board]` and `[Board]` are the same section. Spaces inside the brackets are tolerated, so `[ Board ]` equals `[Board]`.
+- Nothing may follow the closing bracket: `[Board] ; comment` invalidates the line.
+- The order of sections does not matter. Do not repeat a section; if a key occurs more than once, the first occurrence wins.
+
+**Keys and values**
+
+- A setting is written as `Key=Value`. The key must not be empty, so a line such as `=120000000` is discarded.
+- Spaces and tabs around `=` are removed. Spaces inside a value are preserved.
+- A value must not contain `=`: a line such as `ClientID=gh=x` is discarded.
+- Keys are case-insensitive (`PIN`, `Pin` and `pin` are the same key). Values are case-sensitive.
+- Unknown keys and unknown sections are ignored silently. A typo in a required key name, however, makes that key missing and rejects the whole file; the parser does not tell you which key is wrong.
+
+**Comments**
+
+- A line whose first non-space character is `#` or `;` is a comment.
+- Inline comments are **not** supported. Do not write `Port=1883 ; broker port`. For a number the parser stops at the first non-digit and silently accepts `1883`; for a string the entire text `1883 ; broker port` becomes the value, and the setting is silently wrong. Put comments on their own lines.
+
+**Numbers**
+
+- All numeric values are unsigned decimal integers. Hexadecimal (`0x75B`), units (`15m`) and signs (`-1`) are not supported.
+- `0` is rejected for every numeric key.
+- Trailing characters after a number are ignored: `Port=1883abc` is accepted as `1883`. Never rely on this, it only hides typos.
+
+**Required keys**
+
+Every key in the table below must be present, even when its value is allowed to be empty. A missing key rejects the whole file.
+
+| Section | Key | Value |
+|:--------|:----|:------|
+| `Board` | `ShortSleep` | microseconds, greater than 0 |
+| `Board` | `LongSleep` | microseconds, greater than 0 |
+| `GPRS` | `APN` | key required, value may be empty |
+| `GPRS` | `UserName` | key required, value may be empty |
+| `GPRS` | `Password` | key required, value may be empty |
+| `GPRS` | `Pin` | key required, value may be empty, up to 4 characters |
+| `MQTT` | `Server` | non-empty |
+| `MQTT` | `Port` | 1 to 65535 |
+| `MQTT` | `UserName` | key required, value may be empty |
+| `MQTT` | `Password` | key required, value may be empty |
+| `MQTT` | `ClientID` | key required, value may be empty |
+| `Sensors` | `Count` | 1 to 10 |
+| `Sensors` | `Address_0` … `Address_N-1` | non-zero 64-bit decimal number |
+
+Both sleep values are **microseconds**, as described in 4.2.1. A value written in milliseconds is accepted silently and makes the board sleep 1000 times longer than intended.
+
+Length limits also apply: APN, GPRS user name and GPRS password are limited to 64 characters, the SIM PIN to 4 (an 8-digit PIN cannot be used), the MQTT server name to 128, and the MQTT user name, password and client ID to 64. A longer value rejects the file.
+
+#### 4.2.6. Consequences of a malformed file
+
+The parser does not report what exactly is wrong. A malformed file is either rejected as a whole or accepted with wrong values; in both cases no data is published. If the file is rejected, the firmware falls back to the default 15-minute sleep (the same interval used when the SD card is missing) and does nothing else, so the red LED does not start blinking as described in 4.3.
+
+| Mistake | Consequence |
+|:--------|:------------|
+| Line longer than 127 characters | Stack corruption: the board crashes, reboots or reads garbage. There is no safe rejection and no message. |
+| Misspelled section name (`[MQTTT]`) | The section is not found, its keys are missing, the file is rejected. |
+| Misspelled key name (`Portt=`) | The key is missing, the file is rejected. |
+| Missing key | The file is rejected. |
+| Key placed in the wrong section | The key is not found in its own section and the file is rejected — **except** for names that repeat in another section. The parser keeps scanning past the end of the section, so a `Password` missing in `[GPRS]` is silently taken from `[MQTT]` and the file is accepted with wrong credentials. Always keep keys in their own section. |
+| Inline comment | For strings the comment becomes part of the value, so the setting is wrong. For numbers it is silently dropped and the file is accepted. |
+| `=` inside a value | The line is discarded, the key becomes missing, the file is rejected. |
+| UTF-8 BOM or non-ASCII characters | The first section or a value is corrupted: the file is rejected or a wrong string is used. |
+| Sleep value written in milliseconds | Accepted silently; the board sleeps 1000 times longer than intended and looks dead. |
+| `ShortSleep=0` or `LongSleep=0` | The file is rejected; the default 15-minute sleep is used. |
+| `Count` larger than the number of `Address_n` keys | The missing address is not found, the file is rejected. |
+| More sensors connected than `Count` | The extra sensors are ignored; only the first `Count` addresses are read. |
+| Wrong sensor address | The file is accepted, but that sensor always reports no temperature. The firmware publishes `nan` for it, which the logger stores as an empty value, so the loss of data is visible in the chart. |
+
+Before copying the file to the SD card, check it against this list: ASCII without a BOM, one setting per line, comments only on their own lines, every required key present, and no line longer than 127 characters.
+
 ### 4.3. Hardware verification
 
 Everything is ready for the first check. Connect the sensors to the controller board, insert the SD card with the configuration file, insert the SIM card, and turn on the board.
@@ -415,6 +500,7 @@ All application files will be stored in the /opt/greenhouse/ directory. The dire
 │   │  
 │   └── js/  
 │       ├── app.js            # Dashboard frontend  
+│       ├── chart.js          # Chart.js library (see 5.2.2)  
 │       ├── date-adapter.js   # Date-time adapter  
 │       └── sensors.js        # Sensors page frontend  
 │  
@@ -485,6 +571,17 @@ PASSWORD = 'greenhouse'
 ```
 
 These are demo values, not secrets. Change them in *sensors.py* before exposing the dashboard to the Internet, then restart the web service (see 5.3.1).
+
+#### 5.2.5. Sensor names
+
+Sensor names are labels for the web interface only. They are stored in the `SENSORS` table, shown in the table on the sensors page and used in the legend of the dashboard chart. They are not sent to the controller and have no effect on `config.txt`: the MQTT topic number (`greenhouse/sensors/0`, `1`, …) is defined by the order of the `Address_n` keys, not by the name. Renaming a sensor keeps its history, because measurements are linked to the numeric ID, not to the name.
+
+Names are edited on the sensors page (`/sensors`). Follow these rules:
+
+- Use plain text from 1 to 100 characters. The input field limits the length to 100 characters, and the server removes leading and trailing spaces.
+- **Do not use double quotes (`"`) in a name.** The sensors page inserts the name into an HTML attribute, and the current escaping does not cover quotes: a name containing `"` breaks the Edit button and can inject markup. Names are not filtered by the code, so this rule has to be followed manually. As a precaution, avoid `'`, `<`, `>` and `&` as well and keep names plain text.
+- Spaces inside a name are preserved. Names do not have to be unique; only the numeric ID identifies a sensor.
+- Non-ASCII names (for example Cyrillic) are allowed and work. Keep them short, because the chart legend has limited space.
 
 ### 5.3. Installing and starting the system service
 
@@ -612,6 +709,38 @@ You can check the auto-renewal process with the following command:
 Restart nginx:
 
 `sudo nginx -t && sudo systemctl reload nginx`
+
+### 5.6. Dashboard time ranges and aggregation
+
+The dashboard does not always plot raw measurements. Up to seven days every stored reading is shown; longer ranges are aggregated by the server so that the chart stays readable and the response stays small.
+
+| Range | Aggregation | Points per sensor | X axis |
+|:------|:------------|:------------------|:-------|
+| up to 7 days | raw readings (~15 min each) | up to 672 | hours up to 2 days, days after that |
+| 8–31 days | median per hour | up to 744 | days |
+| 32–92 days | median per day | up to 92 | days |
+| 93–1095 days | median per week | up to 157 | months |
+| more than 1095 days | median per 30 days | up to 120 per 10 years | years |
+
+The intervals have a fixed length and start at the beginning of the selected range; they are deliberately not aligned to calendar days, weeks or months. This keeps the result independent of the server time zone.
+
+Every aggregated point is the **median** of the raw readings in its interval. The point also carries the minimum, the maximum and the number of samples; hovering over the point shows them, for example `Zone 1: 24.5 (min 21.2, max 28.7, n=96)`. The median is used instead of the arithmetic mean so that a single failed reading does not move the point. The minimum and maximum are kept in the tooltip because the median alone can hide a short spike.
+
+Lost measurements are stored as an empty value (see 4.2.6) and are skipped during aggregation. An interval without a single reading is therefore absent from the result and the chart shows a gap at that place: a gap means lost data, not zero.
+
+The same data is available directly from the API:
+
+`/api/data?start=<unix-time>&end=<unix-time>&bucket=<seconds>`
+
+- `bucket=0` (default) – raw measurements;
+- `bucket=3600` – one point per hour;
+- `bucket=86400` – one point per day;
+- `bucket=604800` – one point per week;
+- `bucket=2592000` – one point per 30 days.
+
+Aggregated records contain `sensor_id`, `date_time`, `value` (the median), `min`, `max` and `samples`. Any other bucket value returns `400 Bad Request`.
+
+**Browser cache.** The dashboard scripts are referenced as `/static/js/app.js?v=2` and `/static/js/date-adapter.js?v=2` in `templates/index.html`. Bump that number whenever you change one of these files, otherwise browsers keep the previous version in their cache.
 
 **I hope I have not forgotten anything important.**
 

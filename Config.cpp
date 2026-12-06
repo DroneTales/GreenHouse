@@ -145,7 +145,7 @@ void Clear(char* const Buffer)
     Buffer[0] = '\0';
 }
 
-// Removes tralling and ending spaces from the specified string.
+// Removes leading and trailing spaces from the specified string.
 void Trim(char* const Buffer)
 {
     if (IsEmpty(Buffer))
@@ -160,11 +160,15 @@ void Trim(char* const Buffer)
         Clear(Buffer);
         return;
     }
-    strcpy(Buffer, &Buffer[Pos]);
+    // Copy only if there were leading spaces.
+    if (Pos > 0)
+        strcpy(Buffer, &Buffer[Pos]);
     
     Pos = strlen(Buffer) - 1;
     while (isspace(Buffer[Pos]) && Pos > 0)
         Pos--;
+    // It is safe to add leading 0 because if there were no trailing spaces
+    // the Pos + 1 is the actual string end.
     Buffer[Pos + 1] = '\0';
 }
 
@@ -267,7 +271,7 @@ void NormalizeKeyValuePair(char* const Buffer)
     }
 }
 
-// Normilizes the string.
+// Normalizes the string.
 void Normalize(char* const Buffer)
 {
     if (IsComment(Buffer))
@@ -317,7 +321,7 @@ bool ReadLine(File& f, char* const Buffer)
     return (ReadBytes > 0);
 }
 
-// Extracts the section name (removes brakets).
+// Extracts the section name (removes brackets).
 void ExtractSectionName(char* const Buffer)
 {
     strcpy(Buffer, &Buffer[1]);
@@ -508,8 +512,6 @@ bool ReadMqttConfig(File& f, MQTT_CONFIG& Config)
 
 bool ReadSensorsConfig(File& f, SENSORS_CONFIG& Config)
 {
-    delay(200);
-
     char Value[128] = { 0 };
 
     if (!GetValue(f, SECTION_SENSORS, KEY_SENSORS_COUNT, Value))

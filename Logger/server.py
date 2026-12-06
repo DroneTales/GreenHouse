@@ -71,6 +71,46 @@ def api_sensors():
         # Ensure the connection is closed even if an exception occurs.
         conn.close()
 
+# Aggregation bucket sizes accepted by /api/data, in seconds.
+# 0 means raw (not aggregated) data.
+BUCKET_SIZES = (0, 3600, 86400, 604800, 2592000)
+
+# Bucketed query. For every bucket it returns the median value, the minimum,
+# the maximum and the number of samples. SQLite has no median() function, so
+# the median is selected as the middle row (or the average of the two middle
+# rows when the number of samples is even) using window functions.
+# The bucket grid is aligned to the requested "start", not to UTC, so daily
+# and weekly buckets match the interval the user selected.
+BUCKETED_QUERY = """
+    with src as (
+        select SENSOR_ID,
+               VALUE,
+               (DATE_TIME - :start) / :bucket as BUCKET_INDEX
+        from MQTT_DATA
+        where DATE_TIME >= :start and DATE_TIME <= :end and VALUE is not null
+    ),
+    stats as (
+        select SENSOR_ID, BUCKET_INDEX, VALUE,
+               count(*) over (partition by SENSOR_ID, BUCKET_INDEX) as SAMPLES,
+               min(VALUE) over (partition by SENSOR_ID, BUCKET_INDEX) as MIN_VALUE,
+               max(VALUE) over (partition by SENSOR_ID, BUCKET_INDEX) as MAX_VALUE,
+               row_number() over (partition by SENSOR_ID, BUCKET_INDEX
+                                  order by VALUE) as ROW_INDEX
+        from src
+    )
+    select SENSOR_ID,
+           :start + BUCKET_INDEX * :bucket as DATE_TIME,
+           avg(VALUE) as VALUE,
+           min(MIN_VALUE) as MIN,
+           max(MAX_VALUE) as MAX,
+           max(SAMPLES) as SAMPLES
+    from stats
+    where ROW_INDEX in ((SAMPLES + 1) / 2, (SAMPLES + 2) / 2)
+    group by SENSOR_ID, BUCKET_INDEX
+    order by DATE_TIME, SENSOR_ID
+"""
+
+
 # Fetch historical measurement data.
 @app.route('/api/data')
 def api_data():
@@ -78,43 +118,75 @@ def api_data():
     Return a JSON array of measurement records within a given time interval.
 
     Query parameters:
-        start – Unix timestamp (integer) beginning of the interval (inclusive)
-        end   – Unix timestamp (integer) end of the interval (inclusive)
+        start  – Unix timestamp (integer) beginning of the interval (inclusive)
+        end    – Unix timestamp (integer) end of the interval (inclusive)
+        bucket – aggregation bucket in seconds: 0 (raw, the default), 3600,
+                 86400, 604800 or 2592000
 
     Returns:
-        200 – array of objects with keys: sensor_id, date_time, value
-        400 – if "start" or "end" is missing
+        200 – array of objects with keys: sensor_id, date_time, value.
+              Aggregated records also carry min, max and samples.
+        400 – if "start" or "end" is missing, or "bucket" is not supported
     """
-    
+
     # Extract query parameters, cast to int.
     start = request.args.get("start", type = int)
     end = request.args.get("end", type = int)
-    
+    bucketText = request.args.get("bucket")
+
     # Validate that both parameters are present.
     if start is None or end is None:
         return jsonify({"error": "start and end query parameters required"}), 400
-    
+
+    # An absent "bucket" means raw data; any other value must be supported.
+    bucket = 0
+    if bucketText is not None:
+        try:
+            bucket = int(bucketText)
+        except ValueError:
+            return jsonify({"error": "bucket must be an integer"}), 400
+    if bucket not in BUCKET_SIZES:
+        return jsonify({"error": "unsupported bucket size"}), 400
+
     conn = get_db()
     try:
-        # Fetch data points whose DATE_TIME falls within the requested range.
-        rows = conn.execute("""
-            select SENSOR_ID, DATE_TIME, VALUE
-            from MQTT_DATA
-            where DATE_TIME >= ? and DATE_TIME <= ?
-            order by DATE_TIME""",
-            (start, end)
-        ).fetchall()
+        if bucket == 0:
+            # Fetch raw data points within the requested range.
+            rows = conn.execute("""
+                select SENSOR_ID, DATE_TIME, VALUE
+                from MQTT_DATA
+                where DATE_TIME >= ? and DATE_TIME <= ?
+                order by DATE_TIME""",
+                (start, end)
+            ).fetchall()
 
-        # Build a list of dictionaries for the JSON response.
-        data = []
-        for r in rows:
-            data.append({
-                "sensor_id": r["SENSOR_ID"],
-                "date_time": r["DATE_TIME"],
-                "value": r["VALUE"]
-            })
+            # Build a list of dictionaries for the JSON response.
+            data = []
+            for r in rows:
+                data.append({
+                    "sensor_id": r["SENSOR_ID"],
+                    "date_time": r["DATE_TIME"],
+                    "value": r["VALUE"]
+                })
+        else:
+            # Aggregated data. NULL values (lost measurements) are skipped,
+            # so a bucket without a single reading is absent from the result
+            # and the chart shows a gap there.
+            rows = conn.execute(BUCKETED_QUERY, {
+                "start": start, "end": end, "bucket": bucket}).fetchall()
+
+            data = []
+            for r in rows:
+                data.append({
+                    "sensor_id": r["SENSOR_ID"],
+                    "date_time": r["DATE_TIME"],
+                    "value": r["VALUE"],
+                    "min": r["MIN"],
+                    "max": r["MAX"],
+                    "samples": r["SAMPLES"]
+                })
         return jsonify(data)
-    
+
     finally:
         conn.close()
 

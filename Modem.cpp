@@ -88,7 +88,7 @@ bool IsModemReady()
 // otherwise.
 bool InitSim(const char* const Pin)
 {
-    // Initialize the SIM card before connectiong to a mobile network.
+    // Initialize the SIM card before connecting to a mobile network.
     int Status = Modem.getSimStatus();
     // SIM locked by PIN?
     if (Status == SIM_LOCKED)
@@ -172,7 +172,7 @@ bool ModemConnectToNetwork(const char* const Pin)
 // Connects to GPRS. Return true if success. Returns false otherwise.
 bool ModemConnectToGprs(const GPRS_CONFIG& Config)
 {
-    // Check the GPRS connection status. We do notneed to re-connect
+    // Check the GPRS connection status. We do not need to reconnect
     // if it is already connected.
     if (Modem.isGprsConnected())
         return true;

@@ -30,7 +30,7 @@ async function loadSensors()
     sensors.forEach(sensor =>
         {
             const row = document.createElement('tr');
-            // Build row HTML. Use escapeHtml() to prevent XSS attacks..
+            // Build row HTML. Use escapeHtml() to prevent XSS attacks.
             row.innerHTML = `
                 <td>${sensor.id}</td>
                 <td>${escapeHtml(sensor.name)}</td>

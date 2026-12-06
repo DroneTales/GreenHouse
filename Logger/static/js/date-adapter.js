@@ -5,24 +5,43 @@
         // =============================================================================
         // Helper: formatDate
         // Converts a date/time value (number, string, or Date) into a string
-        // according to a simple format pattern. Supports only the placeholders
-        // yyyy, MM, dd, HH, mm, ss.
-        
+        // according to a simple format pattern. Supports the placeholders
+        // yyyy, MMMM, MMM, MM, dd, HH, h, mm, ss, SSS, a and A.
+
+        const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May',
+            'June', 'July', 'August', 'September', 'October', 'November',
+            'December'];
+
         function formatDate(date, fmt)
         {
             const d = new Date(date);
-            if (isNaN(d))
+            if (isNaN(d.getTime()))
                 // Invalid date.
                 return '';
             
             const pad = (n) => ('0' + n).slice(-2);
-            return fmt
-                .replace('yyyy', d.getFullYear())
-                .replace('MM', pad(d.getMonth() + 1))
-                .replace('dd', pad(d.getDate()))
-                .replace('HH', pad(d.getHours()))
-                .replace('mm', pad(d.getMinutes()))
-                .replace('ss', pad(d.getSeconds()));
+            const hours = d.getHours();
+            const tokens =
+            {
+                yyyy: String(d.getFullYear()),
+                MMMM: MONTHS_LONG[d.getMonth()],
+                MMM: MONTHS_SHORT[d.getMonth()],
+                MM: pad(d.getMonth() + 1),
+                dd: pad(d.getDate()),
+                HH: pad(hours),
+                h: String(hours % 12 || 12),
+                mm: pad(d.getMinutes()),
+                ss: pad(d.getSeconds()),
+                SSS: ('00' + d.getMilliseconds()).slice(-3),
+                a: hours < 12 ? 'am' : 'pm',
+                A: hours < 12 ? 'AM' : 'PM'
+            };
+
+            // Longest tokens first, otherwise "MMM" would match "MM" + "M".
+            return fmt.replace(/yyyy|MMMM|MMM|MM|dd|HH|mm|ss|SSS|h|a|A/g,
+                (token) => tokens[token]);
         }
 
         // =============================================================================
