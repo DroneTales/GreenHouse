@@ -772,8 +772,6 @@ Up to 1095 days every aggregated point is the **median** of the raw readings in 
 
 Lost measurements are stored as an empty value (see 4.2.6) and are skipped during aggregation. An interval without a single reading is therefore absent from the result and the chart shows a gap at that place: a gap means lost data, not zero.
 
-**Browser cache.** The dashboard scripts are referenced as `/static/js/app.js?v=2` and `/static/js/date-adapter.js?v=2` in `templates/index.html`; the sensors page uses `/static/js/sensors.js?v=3` in `templates/sensors.html`. Bump that number whenever you change one of these files, otherwise browsers keep the previous version in their cache.
-
 **I hope I have not forgotten anything important.**
 
 If you have any questions, you can ask them in my [Telegram channel](https://t.me/drone_tales).

@@ -7,6 +7,7 @@ let fixedSensorIds = new Set();
 let enabledToggleIds = new Set();
 
 let chart = null;
+let chartRequest = null;
 let lastFetchedData = [];
 // Time unit currently used by the chart x axis.
 let currentTimeUnit = 'hour';
@@ -127,10 +128,10 @@ function pickAggregation(startUnix, endUnix)
     return { bucket: BUCKET_MONTH, unit: 'year' };
 }
 
-async function fetchData(startUnix, endUnix, bucket)
+async function fetchData(startUnix, endUnix, bucket, signal)
 {
     const url = `/api/data?start=${startUnix}&end=${endUnix}&bucket=${bucket}`;
-    const resp = await fetch(url);
+    const resp = await fetch(url, { signal: signal });
     if (!resp.ok)
         throw new Error('Failed to fetch data');
     return resp.json();
@@ -300,11 +301,22 @@ function updateRangeLabel(text)
 
 async function updateChart(startUnix, endUnix, labelText)
 {
+    // Cancel the previous request so a slow, stale response cannot
+    // overwrite the chart for the range the user has just selected.
+    if (chartRequest)
+        chartRequest.abort();
+
+    const request = new AbortController();
+    chartRequest = request;
+
     try
     {
         const aggregation = pickAggregation(startUnix, endUnix);
         currentTimeUnit = aggregation.unit;
-        const data = await fetchData(startUnix, endUnix, aggregation.bucket);
+        const data = await fetchData(startUnix, endUnix, aggregation.bucket, request.signal);
+        if (request.signal.aborted)
+            return;
+
         lastFetchedData = data;
         rebuildChartWithCurrentData();
         if (labelText)
@@ -312,8 +324,16 @@ async function updateChart(startUnix, endUnix, labelText)
     }
     catch(err)
     {
+        if (err.name === 'AbortError')
+            return;
+
         console.error('Chart update error:', err);
         alert('Failed to load chart data. Details in console (F12).');
+    }
+    finally
+    {
+        if (chartRequest === request)
+            chartRequest = null;
     }
 }
 
