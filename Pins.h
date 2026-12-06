@@ -52,7 +52,7 @@
 #define ESP32_GPIO_22           WIRE_SCL_PIN
 
 // Touch
-#define ESP32_TOUCH_9           ESP32_GPIO32
+#define ESP32_TOUCH_9           ESP32_GPIO_32
 
 // ADC
 #define ESP32_ADC_04            ESP32_GPIO_32

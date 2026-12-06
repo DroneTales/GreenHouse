@@ -538,7 +538,7 @@ bool ReadSensorsConfig(File& f, SENSORS_CONFIG& Config)
     for (uint8_t i = 0; i < Count; i++)
     {
         char Key[128] = { 0 };
-        sprintf(Key, KEY_SENSORS_ADDRESS, i);
+        snprintf(Key, sizeof(Key), KEY_SENSORS_ADDRESS, i);
         if (!GetValue(f, SECTION_SENSORS, Key, Value))
             return false;
         if (IsEmpty(Value))
