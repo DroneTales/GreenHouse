@@ -19,7 +19,7 @@ MQTT_PASSWORD   = "mqtt_password"
 
 # Unique client identifier sent to the broker. Must be unique per
 # connected client.
-MQTT_CLIENT_ID  = "greenhouse-web"
+MQTT_CLIENT_ID  = "greenhouse-logger"
 
 # Quality of Service level used when subscribing to topics:
 # 0 – at most once delivery (no guarantee)
