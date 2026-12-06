@@ -405,7 +405,7 @@ The firmware uses a deliberately small and strict INI parser. It never tries to 
 - Only four names are recognised: `Board`, `GPRS`, `MQTT`, `Sensors`.
 - Names are case-insensitive: `[board]` and `[Board]` are the same section. Spaces inside the brackets are tolerated, so `[ Board ]` equals `[Board]`.
 - Nothing may follow the closing bracket: `[Board] ; comment` invalidates the line.
-- The order of sections does not matter. Do not repeat a section; if a key occurs more than once, the first occurrence wins.
+- The order of sections does not matter. A section may appear more than once, but only its first occurrence is read: the parser stops at the next section header and never reaches the duplicate. All required keys must therefore be in the first occurrence; if one is missing there, the file is rejected, and the later duplicate is not used as a fallback. If a key occurs more than once inside the first occurrence, the first value wins.
 
 **Keys and values**
 
@@ -460,7 +460,8 @@ The parser does not report what exactly is wrong. A malformed file is either rej
 | Misspelled section name (`[MQTTT]`) | The section is not found, its keys are missing, the file is rejected. |
 | Misspelled key name (`Portt=`) | The key is missing, the file is rejected. |
 | Missing key | The file is rejected. |
-| Key placed in the wrong section | The key is not found in its own section and the file is rejected — **except** for names that repeat in another section. The parser keeps scanning past the end of the section, so a `Password` missing in `[GPRS]` is silently taken from `[MQTT]` and the file is accepted with wrong credentials. Always keep keys in their own section. |
+| Key placed in the wrong section | The key is not found in its own section and the file is rejected. Keys from other sections are never used. |
+| Key only in a repeated section | Only the first occurrence of the section is read; the second is ignored, so the key is considered missing and the file is rejected. |
 | Inline comment | For strings the comment becomes part of the value, so the setting is wrong. For numbers it is silently dropped and the file is accepted. |
 | `=` inside a value | The line is discarded, the key becomes missing, the file is rejected. |
 | UTF-8 BOM or non-ASCII characters | The first section or a value is corrupted: the file is rejected or a wrong string is used. |

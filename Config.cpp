@@ -384,7 +384,7 @@ bool GetValue(File& f, const char* const Section, const char* const Key,
             if (IsEmpty(Buffer))
                 continue;
             if (IsValidSection(Buffer))
-                continue;
+                return false;
             
             char CurrentKey[128] = { 0 };
             GetKey(Buffer, CurrentKey);
