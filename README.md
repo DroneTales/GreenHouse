@@ -599,7 +599,7 @@ Sensor names are labels for the web interface only. They are stored in the `SENS
 Names are edited on the sensors page (`/sensors`). Follow these rules:
 
 - Use plain text from 1 to 100 characters. The input field limits the length to 100 characters, and the server removes leading and trailing spaces.
-- **Do not use double quotes (`"`) in a name.** The sensors page inserts the name into an HTML attribute, and the current escaping does not cover quotes: a name containing `"` breaks the Edit button and can inject markup. Names are not filtered by the code, so this rule has to be followed manually. As a precaution, avoid `'`, `<`, `>` and `&` as well and keep names plain text.
+- Names are escaped by the web interface before they are placed on the page, so quotes and HTML characters such as `<`, `>` and `&` are safe. The server does not filter names, so keep them plain text; control characters and very long names are not useful.
 - Spaces inside a name are preserved. Names do not have to be unique; only the numeric ID identifies a sensor.
 - Non-ASCII names (for example Cyrillic) are allowed and work. Keep them short, because the chart legend has limited space.
 
@@ -760,7 +760,7 @@ The same data is available directly from the API:
 
 Aggregated records contain `sensor_id`, `date_time`, `value` (the median), `min`, `max` and `samples`. Any other bucket value returns `400 Bad Request`.
 
-**Browser cache.** The dashboard scripts are referenced as `/static/js/app.js?v=2` and `/static/js/date-adapter.js?v=2` in `templates/index.html`. Bump that number whenever you change one of these files, otherwise browsers keep the previous version in their cache.
+**Browser cache.** The dashboard scripts are referenced as `/static/js/app.js?v=2` and `/static/js/date-adapter.js?v=2` in `templates/index.html`; the sensors page uses `/static/js/sensors.js?v=3` in `templates/sensors.html`. Bump that number whenever you change one of these files, otherwise browsers keep the previous version in their cache.
 
 **I hope I have not forgotten anything important.**
 

@@ -30,59 +30,38 @@ async function loadSensors()
     sensors.forEach(sensor =>
         {
             const row = document.createElement('tr');
-            // Build row HTML. Use escapeHtml() to prevent XSS attacks.
-            row.innerHTML = `
-                <td>${sensor.id}</td>
-                <td>${escapeHtml(sensor.name)}</td>
-                <td>
-                    <button class="edit-btn" data-id="${sensor.id}" data-name="${escapeHtml(sensor.name)}">Edit</button>
-                    <button class="delete-btn" data-id="${sensor.id}">Delete</button>
-                </td>
-            `;
+
+            const idCell = document.createElement('td');
+            idCell.textContent = sensor.id;
+
+            const nameCell = document.createElement('td');
+            nameCell.textContent = sensor.name;
+
+            const editBtn = document.createElement('button');
+            editBtn.className = 'edit-btn';
+            editBtn.textContent = 'Edit';
+            editBtn.addEventListener('click', () =>
+                {
+                    startEdit(sensor.id, sensor.name);
+                }
+            );
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'delete-btn';
+            deleteBtn.textContent = 'Delete';
+            deleteBtn.addEventListener('click', () =>
+                {
+                    deleteSensor(sensor.id);
+                }
+            );
+
+            const actionsCell = document.createElement('td');
+            actionsCell.append(editBtn, deleteBtn);
+
+            row.append(idCell, nameCell, actionsCell);
             tbody.appendChild(row);
         }
     );
-
-    // Attach click handlers to all Edit buttons.
-    document.querySelectorAll('.edit-btn').forEach(btn =>
-        {
-            btn.addEventListener('click', () =>
-                {
-                    startEdit(btn.dataset.id, btn.dataset.name);
-                }
-            );
-        }
-    );
-
-    // Attach click handlers to all Delete buttons.
-    document.querySelectorAll('.delete-btn').forEach(btn =>
-        {
-            btn.addEventListener('click', () =>
-                {
-                    deleteSensor(btn.dataset.id);
-                }
-            );
-        }
-    );
-}
-
-// =============================================================================
-
-
-// =============================================================================
-// Utility: HTML Escaping.
-
-/**
- * Safely escapes any HTML special characters in the provided text to prevent
- * cross-site scripting (XSS) when inserting into innerHTML.
- * @param {string} text - The untrusted text to escape.
- * @returns {string} The escaped string.
- */
-function escapeHtml(text)
-{
-    const div = document.createElement('div');
-    div.appendChild(document.createTextNode(text));
-    return div.innerHTML;
 }
 
 // =============================================================================
