@@ -396,7 +396,7 @@ The firmware uses a deliberately small and strict INI parser. It never tries to 
 - The file must be named `config.txt` and placed in the root of the SD card. Any other name or a subdirectory is not found.
 - Save it as plain ASCII **without a BOM**. A UTF-8 BOM corrupts the very first line, so `[Board]` is not recognised and the whole file is rejected.
 - Both LF and CRLF line endings are accepted.
-- A line must not be longer than **127 characters**, including the key, the `=`, the value and any comment. The parser uses a fixed 128-byte buffer and does not check the length: 127 characters is the last safe value, while a 128-character line already corrupts the stack and crashes the board (see 4.2.6). Keep lines shorter than 120 characters to leave a margin.
+- A line must not be longer than **127 characters**, including the key, the `=`, the value and any comment. The parser reads a line into a fixed 128-byte buffer; a longer line is consumed but discarded. If that line held a required setting, the file is rejected (see 4.2.6). Keep lines shorter than 120 characters to leave a margin.
 - Empty lines are ignored.
 
 **Sections**
@@ -456,7 +456,7 @@ The parser does not report what exactly is wrong. A malformed file is either rej
 
 | Mistake | Consequence |
 |:--------|:------------|
-| Line longer than 127 characters | Stack corruption: the board crashes, reboots or reads garbage. There is no safe rejection and no message. |
+| Line longer than 127 characters | The line is discarded. If it was a required setting, the file is rejected and the board falls back to the default 15-minute sleep. No message is shown. |
 | Misspelled section name (`[MQTTT]`) | The section is not found, its keys are missing, the file is rejected. |
 | Misspelled key name (`Portt=`) | The key is missing, the file is rejected. |
 | Missing key | The file is rejected. |

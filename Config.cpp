@@ -290,14 +290,15 @@ void Normalize(char* const Buffer)
 }
 
 // Reads a single line from the specified file.
-bool ReadLine(File& f, char* const Buffer)
+bool ReadLine(File& f, char* const Buffer, const size_t Size)
 {
-    unsigned char Pos = 0;
-    unsigned char ReadBytes = 0;
+    if (!f.available())
+        return false;
+
+    size_t Pos = 0;
     while (f.available())
     {
         char c = f.read();
-        ReadBytes++;
         if (c == '\r' || c == '\n')
         {
             char NextNewLine = (c == '\r' ? '\n' : '\r');
@@ -309,16 +310,24 @@ bool ReadLine(File& f, char* const Buffer)
             }
             break;
         }
-        Buffer[Pos] = c;
-        Pos++;
+        // Need to use < Size to be able to add the terminating \0.
+        if (Pos < Size)
+        {
+            Buffer[Pos] = c;
+            Pos++;
+        }
     }
+    // If Pos == Size then overflow was detected. Reset the position to
+    // clear the buffer.
+    if (Pos == Size)
+        Pos = 0;
     Buffer[Pos] = '\0';
-    if (ReadBytes > 0)
+    if (Pos > 0)
     {
         Trim(Buffer);
         Normalize(Buffer);
     }
-    return (ReadBytes > 0);
+    return true;
 }
 
 // Extracts the section name (removes brackets).
@@ -359,7 +368,7 @@ bool GetValue(File& f, const char* const Section, const char* const Key,
     
     f.seek(0);
     char Buffer[128] = { 0 };
-    while (ReadLine(f, Buffer))
+    while (ReadLine(f, Buffer, sizeof(Buffer)))
     {
         if (IsEmpty(Buffer))
             continue;
@@ -370,7 +379,7 @@ bool GetValue(File& f, const char* const Section, const char* const Key,
         if (strcasecmp(Section, Buffer) != 0)
             continue;
         
-        while (ReadLine(f, Buffer))
+        while (ReadLine(f, Buffer, sizeof(Buffer)))
         {
             if (IsEmpty(Buffer))
                 continue;
