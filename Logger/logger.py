@@ -131,8 +131,12 @@ def run_mqtt_client():
     and start a blocking network loop to receive messages indefinitely.
     """
 
-    # Create client instance using callback API version 2.
-    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, settings.MQTT_CLIENT_ID, True)
+    # Create client instance using callback API version 2. A clean session
+    # means the broker does not keep subscriptions between reconnects.
+    client = mqtt.Client(
+        mqtt.CallbackAPIVersion.VERSION2,
+        settings.MQTT_CLIENT_ID,
+        clean_session=True)
     # Set username and password for broker authentication.
     client.username_pw_set(settings.MQTT_USER_NAME, settings.MQTT_PASSWORD)
 
