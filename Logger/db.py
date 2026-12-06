@@ -13,6 +13,16 @@ def connect(timeout=5.0):
     return connection
 
 
+def get_db():
+    """
+    Open a SQLite connection that returns rows as sqlite3.Row objects.
+    """
+
+    connection = connect()
+    connection.row_factory = sqlite3.Row
+    return connection
+
+
 def create_database():
     """
     Initialise the SQLite database and create the required tables if they

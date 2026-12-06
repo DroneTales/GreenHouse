@@ -91,18 +91,6 @@ def requires_auth(f):
 ########################################################################
 
 
-def get_db():
-    """
-    Helper function to open a new SQLite connection.
-    The connection is configured to return rows as sqlite3.Row objects,
-    allowing access to columns by name (e.g., row['NAME']).
-    """
-
-    conn = db.connect()
-    conn.row_factory = sqlite3.Row
-    return conn
-
-
 ########################################################################
 # Front‑end page.
 
@@ -154,7 +142,7 @@ def api_add_sensor():
     if name is None:
         return jsonify({"error": "name must be a string of 1-100 characters without control characters"}), 400
 
-    conn = get_db()
+    conn = db.get_db()
     try:
         try:
             conn.execute("INSERT INTO SENSORS (ID, NAME) VALUES (?, ?)", (sensor_id, name))
@@ -206,7 +194,7 @@ def api_update_sensor(sensor_id):
     if name is None:
         return jsonify({"error": "name must be a string of 1-100 characters without control characters"}), 400
 
-    conn = get_db()
+    conn = db.get_db()
     try:
         cur = conn.execute("UPDATE SENSORS SET NAME = ? WHERE ID = ?", (name, sensor_id))
         if cur.rowcount == 0:
@@ -247,7 +235,7 @@ def api_delete_sensor(sensor_id):
     if parse_sensor_id(sensor_id) is None:
         return jsonify({"error": "id must be one of 1, 2, 100-109"}), 400
 
-    conn = get_db()
+    conn = db.get_db()
     try:
         # Count how many MQTT_DATA rows reference this sensor.
         data_count = conn.execute("SELECT COUNT(*) FROM MQTT_DATA WHERE SENSOR_ID = ?", (sensor_id,)).fetchone()[0]

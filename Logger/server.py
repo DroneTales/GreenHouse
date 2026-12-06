@@ -1,8 +1,6 @@
 import db
 import sensors
 
-import sqlite3
-
 from flask import Flask, render_template, jsonify, request
 from waitress import serve
 
@@ -15,17 +13,6 @@ app = Flask(__name__)
 # Register the sensor management Blueprint
 # (routes: /sensors, /api/sensors).
 app.register_blueprint(sensors.sensor_bp)
-
-
-def get_db():
-    """
-    Helper to obtain a new SQLite connection with rows returned as
-    dictionary-like Row objects. This is used by the API endpoints below.
-    """
-
-    conn = db.connect()
-    conn.row_factory = sqlite3.Row
-    return conn
 
 ########################################################################
 
@@ -58,7 +45,7 @@ def api_sensors():
     This data is used by the front‑end to populate dropdowns or labels.
     """
 
-    conn = get_db()
+    conn = db.get_db()
     try:
         # Fetch all rows from the SENSORS table, sorted by ID.
         rows = conn.execute("select ID, NAME from SENSORS order by ID").fetchall()
@@ -177,7 +164,7 @@ def api_data():
     if bucket not in BUCKET_SIZES:
         return jsonify({"error": "unsupported bucket size"}), 400
 
-    conn = get_db()
+    conn = db.get_db()
     try:
         if bucket == 0:
             # Fetch raw data points within the requested range.
