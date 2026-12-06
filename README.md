@@ -128,7 +128,7 @@ or
 
 `A  home.greenhouse.broker  20.22.24.26`
 
-If you use Cloudflare with a static IP address, configure the first subdomain (chart) as **Proxied**. If you have a grey external IP, follow the Cloudflare tunnel setup instructions. **Do not forget to open HTTP (80), HTTPS (443), and MQTT ports in the tunnel settings.** You can use the standard MQTT port (1883), but it would be better if you use a different port, for example 23543.
+If you use Cloudflare with a static IP address, configure the first subdomain (chart) as **Proxied**. If you have a grey external IP, follow the Cloudflare tunnel setup instructions. **Do not forget to open HTTP (80), HTTPS (443), and MQTT ports in the tunnel settings.** You can use the standard MQTT port (1883), but it would be better if you use a different port, for example 23543. A different port only avoids casual scans; the MQTT traffic is still unencrypted, see the security warning in 1.4.
 
 ### 1.4. Configuring port forwarding
 
@@ -143,6 +143,8 @@ If you are using a CloudFlare tunnel, skip this part. Otherwise, you need to con
 Where *<homebridge>* is the IP address of your HomeBridge server (say, *192.168.0.112*), and *<mqtt_port>* is the MQTT broker port that you decided to expose to the outside. It can be either the standard MQTT port, 1883, or any other one you like. For example: *23543*.
 
 **I repeat: port forwarding only needs to be configured if you have a white static or white dynamic external IP address. If you have a grey external IP address, then all settings must be made in the Cloudflare tunnel client and server. Refer to the Cloudflare tunnel setup instructions for details.**
+
+**Security warning.** MQTT traffic is not encrypted: the broker username, password and all sensor data are sent in clear text. A non-standard external port only makes casual scanning less likely; it does not protect the connection. Keep the MQTT port closed while the controller is not in use, and do not expose it longer than necessary. The controller and the local MQTT clients are expected to run on a trusted home network.
 
 ### 1.5. Verification
 
