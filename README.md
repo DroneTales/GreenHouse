@@ -434,7 +434,7 @@ Every key in the table below must be present, even when its value is allowed to 
 | `Sensors` | `Count` | 1 to 10 |
 | `Sensors` | `Address_0` … `Address_N-1` | non-zero 64-bit decimal number |
 
-Both sleep values are **microseconds**, as described in 4.2.1. A value written in milliseconds is accepted silently and makes the board sleep 1000 times longer than intended.
+Both sleep values are **microseconds**, as described in 4.2.1. A value written in milliseconds is accepted silently and makes the board sleep 1000 times shorter than intended.
 
 Length limits also apply: APN, GPRS user name and GPRS password are limited to 64 characters, the SIM PIN to 4 (an 8-digit PIN cannot be used), the MQTT server name to 128, and the MQTT user name, password and client ID to 64. A longer value rejects the file.
 
@@ -452,7 +452,7 @@ The parser does not report what exactly is wrong. A malformed file is either rej
 | Inline comment | For strings the comment becomes part of the value, so the setting is wrong. For numbers it is silently dropped and the file is accepted. |
 | `=` inside a value | The line is discarded, the key becomes missing, the file is rejected. |
 | UTF-8 BOM or non-ASCII characters | The first section or a value is corrupted: the file is rejected or a wrong string is used. |
-| Sleep value written in milliseconds | Accepted silently; the board sleeps 1000 times longer than intended and looks dead. |
+| Sleep value written in milliseconds | Accepted silently; the board sleeps 1000 times shorter than intended, wakes constantly and drains the battery. |
 | `ShortSleep=0` or `LongSleep=0` | The file is rejected; the default 15-minute sleep is used. |
 | `Count` larger than the number of `Address_n` keys | The missing address is not found, the file is rejected. |
 | More sensors connected than `Count` | The extra sensors are ignored; only the first `Count` addresses are read. |
