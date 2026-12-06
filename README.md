@@ -619,6 +619,8 @@ Names are labels only and can be changed; the table above lists the default name
 
 Now we need to configure the applications so that they run as a system service.
 
+**How the applications must be started.** Both services must be started as scripts from the application directory: `/opt/greenhouse/.venv/bin/python server.py` and `/opt/greenhouse/.venv/bin/python logger.py`, with `WorkingDirectory=/opt/greenhouse`. They create the database only when they run as `__main__`, and the default database path in `const.py` is relative; starting the web application through `waitress-serve`, Gunicorn, Flask CLI or by importing `server.app` skips the database creation and may resolve the database file in the wrong directory. The systemd units below already follow this requirement. If you use another launcher, create the database once and set the working directory before starting the application.
+
 #### 5.3.1. Starting the web application as a system service
 
 Run the following command:
