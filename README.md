@@ -598,10 +598,20 @@ These are demo values, not secrets. Change them in *sensors.py* before exposing 
 
 Sensor names are labels for the web interface only. They are stored in the `SENSORS` table, shown in the table on the sensors page and used in the legend of the dashboard chart. They are not sent to the controller and have no effect on `config.txt`: the MQTT topic number (`greenhouse/sensors/0`, `1`, …) is defined by the order of the `Address_n` keys, not by the name. Renaming a sensor keeps its history, because measurements are linked to the numeric ID, not to the name.
 
-Names are edited on the sensors page (`/sensors`). Follow these rules:
+Names are edited on the sensors page (`/sensors`). The numeric IDs have a fixed meaning:
 
-- Use plain text from 1 to 100 characters. The input field limits the length to 100 characters, and the server removes leading and trailing spaces.
-- Names are escaped by the web interface before they are placed on the page, so quotes and HTML characters such as `<`, `>` and `&` are safe. The server does not filter names, so keep them plain text; control characters and very long names are not useful.
+| ID | Measurement | Default name |
+|:---|:------------|:-------------|
+| `1` | Battery capacity, % | `Capacity` |
+| `2` | Battery voltage, V | `Voltage` |
+| `100`–`109` | Temperature sensors, index 0–9 | `Street`, `Left`, `Middle`, `Right` for 100–103; 104–109 have no default |
+
+ID `100` corresponds to the MQTT topic `greenhouse/sensors/0`, `101` to `greenhouse/sensors/1`, and so on. The index is the order of the `Address_n` keys in `config.txt`. The first four temperature sensors (100–103) are created automatically with the default names above. If you configure more than four temperature sensors, add the missing IDs (104–109) on the sensors page; otherwise their measurements are stored but not shown in the chart. Any other ID is rejected.
+
+Names are labels only and can be changed; the table above lists the default names created by the database initialisation.
+
+- Use plain text from 1 to 100 characters. The input field limits the length to 100 characters, and the server enforces the same limit, removes leading and trailing spaces and rejects control characters.
+- Names are escaped by the web interface before they are placed on the page, so quotes and HTML characters such as `<`, `>` and `&` are safe. Keep names plain text; they are displayed in the chart legend and the sensor table.
 - Spaces inside a name are preserved. Names do not have to be unique; only the numeric ID identifies a sensor.
 - Non-ASCII names (for example Cyrillic) are allowed and work. Keep them short, because the chart legend has limited space.
 
