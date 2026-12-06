@@ -3,6 +3,16 @@ import const
 import sqlite3
 
 
+def connect(timeout=5.0):
+    """
+    Open a new SQLite connection with foreign keys enabled.
+    """
+
+    connection = sqlite3.connect(const.DATABASE_FILE_NAME, timeout=timeout)
+    connection.execute("PRAGMA foreign_keys = ON;")
+    return connection
+
+
 def create_database():
     """
     Initialise the SQLite database and create the required tables if they
@@ -11,7 +21,7 @@ def create_database():
     """
 
     # Open a connection to the database file defined in const.py.
-    connection = sqlite3.connect(const.DATABASE_FILE_NAME)
+    connection = connect()
     # Enable Write-Ahead Logging for better concurrency and performance.
     connection.execute("PRAGMA journal_mode=WAL;")
     
@@ -38,7 +48,8 @@ def create_database():
     # Records every measurement received via MQTT.
     # DATE_TIME is stored as a Unix timestamp (UTC), automatically set to
     # the current time using SQLite's strftime('%s','now').
-    # SENSOR_ID references SENSORS(ID) to enforce integrity.
+    # SENSOR_ID references SENSORS(ID). Foreign keys are enabled in connect(),
+    # so measurements for sensor IDs that are not in SENSORS are rejected.
     # VALUE is a real number holding the measurement.
     cursor.execute("""
         create table if not exists MQTT_DATA (
@@ -46,6 +57,14 @@ def create_database():
             SENSOR_ID   integer not null references SENSORS(ID),
             VALUE       real
         )""")
+
+    # Indexes for time-range queries and per-sensor aggregation.
+    cursor.execute("""
+        create index if not exists IDX_MQTT_DATA_SENSOR_TIME
+        on MQTT_DATA(SENSOR_ID, DATE_TIME)""")
+    cursor.execute("""
+        create index if not exists IDX_MQTT_DATA_TIME
+        on MQTT_DATA(DATE_TIME)""")
     
     # Save changes and close the database connection
     connection.commit()

@@ -1,4 +1,3 @@
-import const
 import db
 import sensors
 
@@ -24,7 +23,7 @@ def get_db():
     dictionary-like Row objects. This is used by the API endpoints below.
     """
 
-    conn = sqlite3.connect(const.DATABASE_FILE_NAME)
+    conn = db.connect()
     conn.row_factory = sqlite3.Row
     return conn
 

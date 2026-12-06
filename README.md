@@ -606,7 +606,7 @@ Names are edited on the sensors page (`/sensors`). The numeric IDs have a fixed 
 | `2` | Battery voltage, V | `Voltage` |
 | `100`–`109` | Temperature sensors, index 0–9 | `Street`, `Left`, `Middle`, `Right` for 100–103; 104–109 have no default |
 
-ID `100` corresponds to the MQTT topic `greenhouse/sensors/0`, `101` to `greenhouse/sensors/1`, and so on. The index is the order of the `Address_n` keys in `config.txt`. The first four temperature sensors (100–103) are created automatically with the default names above. If you configure more than four temperature sensors, add the missing IDs (104–109) on the sensors page; otherwise their measurements are stored but not shown in the chart. Any other ID is rejected.
+ID `100` corresponds to the MQTT topic `greenhouse/sensors/0`, `101` to `greenhouse/sensors/1`, and so on. The index is the order of the `Address_n` keys in `config.txt`. The first four temperature sensors (100–103) are created automatically with the default names above. If you configure more than four temperature sensors, add the missing IDs (104–109) on the sensors page; otherwise the foreign-key constraint rejects their measurements: they are not stored and not shown in the chart. The logger prints the rejected sensor ID to its log, so the missing sensor can be added later.
 
 Names are labels only and can be changed; the table above lists the default names created by the database initialisation.
 

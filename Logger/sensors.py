@@ -1,5 +1,5 @@
 import sqlite3
-import const
+import db
 
 from flask import Blueprint, jsonify, request, render_template, Response, current_app
 from functools import wraps
@@ -98,7 +98,7 @@ def get_db():
     allowing access to columns by name (e.g., row['NAME']).
     """
 
-    conn = sqlite3.connect(const.DATABASE_FILE_NAME)
+    conn = db.connect()
     conn.row_factory = sqlite3.Row
     return conn
 

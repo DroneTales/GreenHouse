@@ -102,11 +102,19 @@ def on_message(client, userdata, msg):
     # Insert using bound parameters: the payload is data, never SQL.
     connection = None
     try:
-        connection = sqlite3.connect(const.DATABASE_FILE_NAME, timeout=5)
+        connection = db.connect(timeout=5)
         connection.execute(
             "insert into MQTT_DATA(SENSOR_ID, VALUE) values(?, ?)",
             (dataType, value))
         connection.commit()
+
+    except sqlite3.IntegrityError as Error:
+        # The sensor is not registered in SENSORS, so the foreign key rejects
+        # the row. The measurement is deliberately ignored; the user can add
+        # the sensor on the sensors page and the next measurements will be
+        # stored.
+        print(f"logger: ignoring data for unknown sensor {dataType}: {Error}",
+              file=sys.stderr)
 
     except sqlite3.Error as Error:
         # A database problem must not kill the whole logger.
