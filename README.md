@@ -288,8 +288,8 @@ If such a section already exists, then add the following configuration immediate
     "serialNumber": "3_Green_167917",
     "minTemperature": -50,
     "maxTemperature": 60,
-    "username": "dronetales",
-    "password": "dronetales",
+    "username": "mqtt_user_name",
+    "password": "mqtt_password",
     "integerValue": true,
     "logMqtt": true,
     "topics": {
