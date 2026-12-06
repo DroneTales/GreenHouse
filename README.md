@@ -1,5 +1,12 @@
 # Greenhouse Controller for Apple Home
 
+![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue)
+![Platform: ESP32](https://img.shields.io/badge/platform-ESP32-informational)
+![Connectivity: GSM](https://img.shields.io/badge/connectivity-GSM-informational)
+![Sensors: DS18B20 x10](https://img.shields.io/badge/sensors-DS18B20%20x10-informational)
+![Protocol: MQTT](https://img.shields.io/badge/protocol-MQTT-success)
+![Apple Home: HomeKit](https://img.shields.io/badge/Apple%20Home-HomeKit-success)
+
 Here you will find the firmware and schematic of a greenhouse controller compatible with Apple Home. Also, here are Python scripts for running the temperature logger and the temperature monitor web interface, which you can run on your home server. For any questions, welcome to my [Telegram channel](https://t.me/drone_tales).
 
 **Components used**
