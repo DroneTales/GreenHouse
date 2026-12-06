@@ -420,13 +420,13 @@ The firmware uses a deliberately small and strict INI parser. It never tries to 
 **Comments**
 
 - A line whose first non-space character is `#` or `;` is a comment.
-- Inline comments are **not** supported. Do not write `Port=1883 ; broker port`. For a number the parser stops at the first non-digit and silently accepts `1883`; for a string the entire text `1883 ; broker port` becomes the value, and the setting is silently wrong. Put comments on their own lines.
+- Inline comments are **not** supported. Do not write `Port=1883 ; broker port`. For a number any trailing text makes the line invalid and the file is rejected; for a string the entire text `1883 ; broker port` becomes the value, and the setting is silently wrong. Put comments on their own lines.
 
 **Numbers**
 
 - All numeric values are unsigned decimal integers. Hexadecimal (`0x75B`), units (`15m`) and signs (`-1`) are not supported.
 - `0` is rejected for every numeric key.
-- Trailing characters after a number are ignored: `Port=1883abc` is accepted as `1883`. Never rely on this, it only hides typos.
+- Trailing characters after a number are rejected: `Port=1883abc` makes the file invalid.
 
 **Required keys**
 
@@ -464,7 +464,7 @@ The parser does not report what exactly is wrong. A malformed file is either rej
 | Missing key | The file is rejected. |
 | Key placed in the wrong section | The key is not found in its own section and the file is rejected. Keys from other sections are never used. |
 | Key only in a repeated section | Only the first occurrence of the section is read; the second is ignored, so the key is considered missing and the file is rejected. |
-| Inline comment | For strings the comment becomes part of the value, so the setting is wrong. For numbers it is silently dropped and the file is accepted. |
+| Inline comment | For strings the comment becomes part of the value, so the setting is wrong. For numbers the line is invalid and the file is rejected. |
 | `=` inside a value | The line is discarded, the key becomes missing, the file is rejected. |
 | UTF-8 BOM or non-ASCII characters | The first section or a value is corrupted: the file is rejected or a wrong string is used. |
 | Sleep value written in milliseconds | Accepted silently; the board sleeps 1000 times shorter than intended, wakes constantly and drains the battery. |

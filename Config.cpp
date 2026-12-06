@@ -398,33 +398,39 @@ bool GetValue(File& f, const char* const Section, const char* const Key,
     return false;
 }
 
+bool StrToUInt64(const char* const Str, uint64_t& Value)
+{
+    Value = 0;
+
+    if (Str == NULL || Str[0] < '0' || Str[0] > '9')
+        return false;
+
+    char* End = NULL;
+    errno = 0;
+    Value = strtoull(Str, &End, 10);
+    return (errno != ERANGE && End != Str && *End == '\0' && Value != 0);
+}
+
 // Reads board configuration from the specified file. Returns true if
 // configuration read. Returns false otherwise.
 bool ReadBoardConfig(File& f, BOARD_CONFIG& Config)
 {
     char Value[128] = { 0 };
-    char* endptr;
-
+    
+    uint64_t ShortSleep;
     if (!GetValue(f, SECTION_BOARD, KEY_BOARD_SHORT_SLEEP, Value))
         return false;
     if (IsEmpty(Value))
         return false;
-    
-    endptr = NULL;
-    errno = 0;
-    uint64_t ShortSleep = strtoull(Value, &endptr, 10);
-    if (ShortSleep == 0 || errno == ERANGE || endptr == Value)
+    if (!StrToUInt64(Value, ShortSleep))
         return false;
 
+    uint64_t LongSleep;
     if (!GetValue(f, SECTION_BOARD, KEY_BOARD_LONG_SLEEP, Value))
         return false;
     if (IsEmpty(Value))
         return false;
-
-    endptr = NULL;
-    errno = 0;
-    uint64_t LongSleep = strtoull(Value, NULL, 10);
-    if (LongSleep == 0 || errno == ERANGE || endptr == Value)
+    if (!StrToUInt64(Value, LongSleep))
         return false;
     
     Config.ShortSleep = ShortSleep;
@@ -483,15 +489,12 @@ bool ReadMqttConfig(File& f, MQTT_CONFIG& Config)
         return false;
     strcpy(Config.Server, Value);
 
+    uint64_t Port;
     if (!GetValue(f, SECTION_MQTT, KEY_MQTT_SERVER_PORT, Value))
         return false;
     if (IsEmpty(Value))
         return false;
-
-    char* endptr = NULL;
-    errno = 0;
-    unsigned long Port = strtoul(Value, &endptr, 10);
-    if (Port == 0 || Port > 0xFFFF || errno == ERANGE || endptr == Value)
+    if (!StrToUInt64(Value, Port) || Port > 0xFFFF)
         return false;
     Config.Port = (uint16_t)Port;
 
@@ -523,15 +526,12 @@ bool ReadSensorsConfig(File& f, SENSORS_CONFIG& Config)
 {
     char Value[128] = { 0 };
 
+    uint64_t Count;
     if (!GetValue(f, SECTION_SENSORS, KEY_SENSORS_COUNT, Value))
         return false;
     if (IsEmpty(Value))
         return false;
-
-    char* endptr = NULL;
-    errno = 0;
-    unsigned long Count = strtoul(Value, &endptr, 10);
-    if (Count == 0 || Count > SENSORS_MAX_NUMBER || errno == ERANGE || endptr == Value)
+    if (!StrToUInt64(Value, Count) || Count > SENSORS_MAX_NUMBER)
         return false;
     Config.Count = (uint8_t)Count;
 
@@ -543,11 +543,7 @@ bool ReadSensorsConfig(File& f, SENSORS_CONFIG& Config)
             return false;
         if (IsEmpty(Value))
             return false;
-        
-        endptr = NULL;
-        errno = 0;
-        Config.Address[i] = strtoull(Value, &endptr, 10);
-        if (Config.Address[i] == 0 || errno == ERANGE || endptr == Value)
+        if (!StrToUInt64(Value, Config.Address[i]))
             return false;
     }
 
