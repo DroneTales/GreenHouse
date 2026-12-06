@@ -9,6 +9,16 @@
 
 Here you will find the firmware and schematic of a greenhouse controller compatible with Apple Home. Also, here are Python scripts for running the temperature logger and the temperature monitor web interface, which you can run on your home server. For any questions, welcome to my [Telegram channel](https://t.me/drone_tales).
 
+## Videos
+
+Videos about the project and the LilyGO T-A7608 board it is built on:
+
+1. [LilyGO T-A7608: Review](https://youtu.be/JxSNvNz6jSI) — a short overview of the board: what it offers, what is on it, and why it fits battery-powered projects.
+2. [Apple Home: Greenhouse Automation — Temperature Sensors](https://youtu.be/uI6T5WbGyaI) — building the greenhouse thermometer: several DS18B20 sensors, readings over MQTT, and the result in the Home app. Thanks to MQTT, the same sensor works with any smart home system.
+3. [Greenhouse Automation: A Simple Temperature Logger in Python](https://youtu.be/oN40YZYOlQM) — the Python side: receiving readings over MQTT, storing them, and building the temperature charts described in section 5.
+4. [Greenhouse Automation: Revisiting the Temperature Sensor](https://youtu.be/m2ra7Hd8Usc) — a follow-up after two months in a real greenhouse: battery life on a power bank, how the readings held up, and what was changed.
+5. [LilyGO T-A7608 in Real Projects: What You Need to Know](https://youtu.be/lgLiPBXyMR4) — power and battery behaviour, deep sleep, and the practical details worth knowing before building a standalone device.
+
 **Components used**
 
 - LilyGO T-A7608E-H or T-A7608SA-H board - 1 pc.
