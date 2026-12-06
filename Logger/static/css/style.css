@@ -104,6 +104,27 @@ button.active-preset
     min-height: 400px; 
 }
 
+.chart-status
+{
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    display: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: 0.9em;
+    pointer-events: none;
+}
+
+.chart-status.visible
+{
+    display: block;
+}
+
 .nav
 {
     margin-bottom: 20px;

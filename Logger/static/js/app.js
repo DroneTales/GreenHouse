@@ -202,9 +202,6 @@ function buildDatasets(dataArray, activeSensorIds, sensorMap)
 
 function rebuildChartWithCurrentData()
 {
-    if (!lastFetchedData.length)
-        return;
-
     const sensorMap = {};
     allSensors.forEach(s => { sensorMap[s.id] = s.name; });
     const activeIds = getActiveSensorIds();
@@ -212,7 +209,12 @@ function rebuildChartWithCurrentData()
 
     const ctx = document.getElementById('sensorChart').getContext('2d');
     if (chart)
-        chart.destroy();
+    {
+        chart.data.datasets = datasets;
+        chart.options.scales.x.time.unit = currentTimeUnit;
+        chart.update();
+        return;
+    }
 
     chart = new Chart(ctx,
         {
@@ -299,6 +301,16 @@ function updateRangeLabel(text)
     document.getElementById('range-label').textContent = text;
 }
 
+function setChartStatus(text)
+{
+    const status = document.getElementById('chart-status');
+    if (!status)
+        return;
+
+    status.textContent = text || '';
+    status.classList.toggle('visible', Boolean(text));
+}
+
 async function updateChart(startUnix, endUnix, labelText)
 {
     // Cancel the previous request so a slow, stale response cannot
@@ -308,6 +320,7 @@ async function updateChart(startUnix, endUnix, labelText)
 
     const request = new AbortController();
     chartRequest = request;
+    setChartStatus('Loading...');
 
     try
     {
@@ -333,7 +346,10 @@ async function updateChart(startUnix, endUnix, labelText)
     finally
     {
         if (chartRequest === request)
+        {
             chartRequest = null;
+            setChartStatus('');
+        }
     }
 }
 
